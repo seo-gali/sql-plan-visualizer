@@ -7,6 +7,7 @@
 flowchart TD
     Start["사용 목적 선택"] --> Use["소개·빠른 시작: 루트 README"]
     Use --> Guide["사용: usage.md · usage.html"]
+    Use --> Example["리포트 예시: examples/delivery-bottleneck.html"]
     Use --> Db["DB 분석: database.md"]
     Start --> Build["개발: .project/plan.md"]
     Start --> Fix["품질 수정·검증 결과"]
@@ -21,14 +22,15 @@ flowchart TD
 
 | 목적 | 시작 문서 | 관리 범위 |
 | --- | --- | --- |
-| 소개·빠른 시작 | [README](../README.md) · [첫 화면](index.html) | 주요 기능과 문서 안내 |
+| 소개·설치·빠른 시작 | [README](../README.md) · [첫 화면](index.html) | 주요 기능과 문서 안내 |
+| 리포트 예시 | [물류 쿼리 리포트](examples/delivery-bottleneck.html) | 현재 화면. 계산 순서와 확인할 점 포함 |
 | 설치 | [설치](install.md) | 실행 환경·DB별 Driver·재설치 |
-| 명령과 출력 | [사용 방법](usage.md) | Codex·CLI·저장 감지·JSON |
+| 명령과 출력 | [사용 방법](usage.md) | 에이전트 요청·CLI·입력 화면·설명 추가·저장 감지·JSON |
 | DB 분석 | [DB 실행 계획 분석](database.md) | 지원 범위·환경 변수·시험 DB·개선 후보 |
 | 구조 검토 | [구조도](architecture.html) | 모듈의 의존 관계·실행 순서·검토할 점 |
 | 분석 원리 | [동작 원리와 분석 범위](concepts.md) | 분석 흐름·판정 기준·도구 비교 |
 | 개발 | [개발과 검증](development.md) | 테스트·검증 이력·문서 게시 |
-| 처음 사용·대화 요청·결과 열기 | [그림 사용 안내](usage.html) | Skill·CLI 사용 순서와 DB 모드 구분 |
+| 처음 사용·대화 요청·결과 열기 | [그림 사용 안내](usage.html) | Claude Code·Codex 요청, 입력 화면, DB 모드 구분 |
 | 보안 경계·공개 범위 | [보안 기준](../SECURITY.md) | 입력·CSP·DB 연결·Secret·Fixture 기준 |
 | 보안 점검·출시 전 확인 | [2026-11-18~19 보안 보고서](security.html) | 수정·검사·비대상·미확인 항목 |
 | 외부 리소스의 실제 해시 대조 | [2026-11-21 무결성 대조](resource-integrity-2026-11-21.md) | 패키지 원본·이미지 digest·Config 검증, 로컬 Layer의 미검증 기록 |
@@ -47,7 +49,7 @@ flowchart TD
 | --- | --- |
 | [과거 기록 목록](archive/README.md) | Phase별 지침·실행 결과·기획 정리본의 연결 |
 | [작업 경위 HTML](work-history-2026-11.html) | 2026-11-04~07의 요청·변경·검증·설치 실패 기록 |
-| [샘플 보고서](examples/hash-spill.html) | 당시 합성 데이터의 실제 결과 예시 |
+| [샘플 보고서](examples/hash-spill.html) | 이전 화면 기준. 당시 합성 데이터의 실제 DB 결과 예시 |
 
 과거 기록의 날짜·수치·한계 보존. 옛 실행 환경을 현재 상태로 사용하는 방식의 제외.
 기존 파일·URL 유지. 새 사용법의 복제와 과거 결과의 덮어쓰기 제외.

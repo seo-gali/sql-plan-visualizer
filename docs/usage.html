@@ -27,30 +27,33 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
 <a href="index.html">← 프로젝트 문서</a>
 <h1>SQLPVI 사용 방법</h1>
 <p>SQL 파일 준비부터 분석 리포트 열기까지의 순서.</p>
-<div class="intro"><p><strong>현재 연결: Codex → 로컬 Skill → SQLPVI CLI.</strong></p><p>MCP 서버·MCP 등록 설정의 현재 구현 없음. 입력은 <code>.sql</code> 파일, 출력은 HTML·JSON 분석 리포트.</p></div>
-<nav aria-label="사용 단계"><ul><li><a href="#start">1. 준비</a></li><li><a href="#request">2. 분석 요청</a></li><li><a href="#read">3. 결과 열기</a></li><li><a href="#watch">반복 수정</a></li><li><a href="#database">4. DB 계획 추가</a></li></ul></nav>
-<figure aria-label="기본 사용 흐름"><ol class="flow"><li><strong>SQL 파일</strong><span>분석할 명령 준비</span></li><li><strong>Codex의 $sqlpvi 요청</strong><span>Skill의 CLI 실행</span></li><li><strong>HTML 생성</strong><span>경로·성공 결과 확인</span></li><li><strong>브라우저 열기</strong><span>원문·참조·흐름 확인</span></li></ol><figcaption>기본 경로의 DB 접속 없음. 넓은 화면의 가로 순서, 작은 화면의 세로 순서.</figcaption></figure>
+<div class="intro"><p><strong>현재 연결: Claude Code·Codex → 저장소의 Skill → SQLPVI CLI.</strong></p><p>MCP 서버·MCP 등록 설정의 현재 구현 없음. 입력은 <code>.sql</code> 파일이나 붙여 넣은 쿼리, 출력은 HTML·JSON 분석 리포트.</p></div>
+<nav aria-label="사용 단계"><ul><li><a href="#start">1. 준비</a></li><li><a href="#request">2. 분석 요청</a></li><li><a href="#read">3. 결과 열기</a></li><li><a href="#page">입력 화면</a></li><li><a href="#watch">반복 수정</a></li><li><a href="#database">4. DB 계획 추가</a></li></ul></nav>
+<figure aria-label="기본 사용 흐름"><ol class="flow"><li><strong>SQL 파일·쿼리</strong><span>분석할 조회 SQL 준비</span></li><li><strong>에이전트에 요청</strong><span>Skill의 CLI 실행</span></li><li><strong>HTML 생성</strong><span>경로·성공 결과 확인</span></li><li><strong>브라우저 열기</strong><span>관계도·계산 순서 확인</span></li></ol><figcaption>기본 경로의 DB 접속 없음. 넓은 화면의 가로 순서, 작은 화면의 세로 순서.</figcaption></figure>
 </header>
 
 <section id="start" aria-labelledby="start-title">
 <h2 id="start-title"><span class="step">STEP 01</span>프로젝트와 SQL 준비</h2>
-<p>작업 위치: 내려받은 <code>sql-plan-visualizer</code> 프로젝트 폴더.</p>
-<p>준비 환경: Python 3.13.15·uv. 처음 사용할 SQL: <code>fixtures/sql/join.sql</code>.</p>
+<p>준비 환경: Git·Python 3.13.15·uv, Claude Code 또는 Codex. 처음 사용할 SQL: <code>fixtures/sql/delivery-bottleneck.sql</code>.</p>
 <p>처음 설치의 목적: 정적 분석에 필요한 Core 패키지 준비.</p>
-<p class="command-label">PowerShell · 프로젝트 폴더에서 최초 설치</p>
-<pre><code>uv --cache-dir .uv-cache sync --locked --no-dev</code></pre>
+<p class="command-label">PowerShell · 저장소 받기와 최초 설치</p>
+<pre><code>git clone https://github.com/seo-gali/sql-plan-visualizer.git
+cd sql-plan-visualizer
+uv --cache-dir .uv-cache sync --locked --no-dev</code></pre>
 <p class="note">이미 필요한 패키지가 설치된 환경은 다음 단계로 이동. 새 설치가 실패한 경우 실제 오류 확인 필요. 기존 환경의 실행 성공과 신규 설치 성공은 별도 항목.</p>
 </section>
 
 <section id="request" aria-labelledby="request-title">
-<h2 id="request-title"><span class="step">STEP 02</span>Codex 대화에서 분석 요청</h2>
-<p>Codex에서 이 프로젝트를 열고 로컬 <code>sqlpvi</code> Skill에 요청.</p>
-<p class="command-label">Codex 대화창 · PowerShell 명령과 구분</p>
-<pre><code>$sqlpvi
-입력: fixtures/sql/join.sql
-HTML 출력: artifacts/sqlpvi-join.html</code></pre>
-<p>Skill의 처리: CLI 실행 → 종료 결과 확인 → 생성한 HTML 경로 안내.</p>
-<p>다른 SQL의 분석: 입력 경로와 출력 경로 교체. 원본과 다른 출력 경로 사용.</p>
+<h2 id="request-title"><span class="step">STEP 02</span>에이전트 대화에서 분석 요청</h2>
+<p>받은 폴더에서 Claude Code나 Codex를 열고 요청. 파일 이름 일부 또는 쿼리만으로 충분.</p>
+<p class="command-label">Claude Code 대화창 · 파일 이름으로 요청</p>
+<pre><code>/sqlpvi delivery-bottleneck</code></pre>
+<p class="command-label">Claude Code 대화창 · 쿼리를 붙여 넣어 요청</p>
+<pre><code>/sqlpvi SELECT ...</code></pre>
+<p>Codex에서는 <code>/sqlpvi</code> 대신 <code>$sqlpvi</code> 입력.</p>
+<p>Skill의 처리: 분석 → 계산 순서와 확인할 점 작성 → HTML 생성 → 브라우저로 열기. 파일을 열기 전에 실행 허락을 물을 수 있음.</p>
+<p>결과 위치: <code>artifacts</code> 폴더. 다른 위치를 원하면 요청에 경로 추가.</p>
+<p class="note">에이전트에 입력한 쿼리는 해당 AI 서비스로 전송. 민감한 쿼리는 <a href="#page">입력 화면</a> 사용.</p>
 <p class="note">SQL 파일 상한: 1MiB. 리포트에 SQL 원문·DB 근거가 포함되므로 공개 전 검토 필요.</p>
 <details><summary>PowerShell에서 직접 실행하는 방법</summary>
 <p class="command-label">필요한 패키지가 설치된 기존 환경의 명령</p>
@@ -62,13 +65,24 @@ HTML 출력: artifacts/sqlpvi-join.html</code></pre>
 
 <section id="read" aria-labelledby="read-title">
 <h2 id="read-title"><span class="step">STEP 03</span>HTML 열기와 결과 확인</h2>
-<p>성공 결과에서 출력 경로 확인 후 브라우저로 열기.</p>
+<p>에이전트가 열지 못한 경우 출력 경로를 확인한 뒤 직접 열기. 파일 더블클릭도 가능.</p>
 <p class="command-label">PowerShell · Windows 기본 앱으로 HTML 열기</p>
-<pre><code>Invoke-Item artifacts/sqlpvi-join.html</code></pre>
-<figure aria-label="리포트 읽는 순서"><ol class="flow"><li><strong>SQL Source</strong><span>원문과 분석 대상 확인</span></li><li><strong>References</strong><span>Table·Column 연결 확인</span></li><li><strong>SQL Flow</strong><span>필터·집계·윈도 관계 확인</span></li><li><strong>AST 상세</strong><span>필요한 문법 구조 확인</span></li></ol><figcaption>토큰 Hover·키보드 Focus의 연결 강조와 한/영 전환 지원.</figcaption></figure>
+<pre><code>Invoke-Item artifacts/delivery-bottleneck.html</code></pre>
+<figure aria-label="리포트 읽는 순서"><ol class="flow"><li><strong>개요</strong><span>테이블 수·계산 순서·확인할 점</span></li><li><strong>테이블 관계도</strong><span>테이블을 눌러 연결 조건 확인</span></li><li><strong>SQL Flow</strong><span>결과가 만들어지는 단계 확인</span></li><li><strong>원문·참조·AST</strong><span>제목을 눌러 펼침</span></li></ol><figcaption>계산 순서와 확인할 점은 에이전트로 분석한 리포트에만 표시. 한/영 전환 지원.</figcaption></figure>
 <table><caption>오해하기 쉬운 표시</caption><tbody><tr><th scope="row"><code>PARSED</code></th><td>Parser 처리 성공. 실제 DB 실행 가능성·객체 존재 보증 제외.</td></tr><tr><th scope="row"><code>AMBIGUOUS</code></th><td>연결 대상 후보가 여러 개인 상태.</td></tr><tr><th scope="row"><code>UNRESOLVED</code></th><td>연결 대상을 확정할 근거가 부족한 상태.</td></tr><tr><th scope="row">SQL Flow</th><td>SQL의 구조와 연산 관계. 실제 DBMS의 물리 실행 순서와 구분.</td></tr></tbody></table>
-<p><a href="examples/hash-spill.html">기존 DB 분석 리포트 예시 열기 →</a></p>
-<p class="note">예시의 기준: 과거 합성 데이터·실제 DB 측정. 방금 생성한 정적 분석의 결과와 별도.</p>
+<p><a href="examples/delivery-bottleneck.html">리포트 예시 열기 →</a></p>
+<p><a href="examples/hash-spill.html">DB 분석 리포트 예시 열기 (이전 화면) →</a></p>
+<p class="note">DB 분석 예시의 기준: 과거 합성 데이터·실제 DB 측정.</p>
+</section>
+
+<section id="page" aria-labelledby="page-title">
+<h2 id="page-title">에이전트 없이: 입력 화면</h2>
+<p>브라우저에서 쿼리를 붙여 넣고 바로 확인하는 방법.</p>
+<p class="command-label">PowerShell · 입력 화면 열기</p>
+<pre><code>uv --cache-dir .uv-cache run --no-sync sqlpvi serve</code></pre>
+<p>쿼리 붙여 넣기 → DB 종류 선택 → <code>분석하기</code> 또는 Ctrl + Enter.</p>
+<p>주소: <code>http://127.0.0.1:8765/</code>. 종료: PowerShell의 Ctrl+C.</p>
+<p class="note">이 PC에서만 접속 가능. 쿼리의 저장·DB 실행·외부 전송 없음.</p>
 </section>
 
 <section id="watch" aria-labelledby="watch-title">
@@ -105,7 +119,7 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --da
 <p>추천 SQL·Index·Schema의 자동 변경 없음. 개선 후보는 충분한 실측 근거 확보 시에만 표시.</p>
 <p><a href="https://github.com/seo-gali/sql-plan-visualizer/blob/master/docs/database.md#db-분석-실행">DB별 설치·접속·실행의 전체 안내 ↗</a></p>
 </section>
-<footer><p>현재 코드 기준: 2026-11-16. Markdown의 Mermaid, 이 페이지의 HTML/CSS 그림 사용. 외부 그림·CDN·Script 의존 없음.</p><p><a href="index.html">프로젝트 문서</a> · <a href="https://github.com/seo-gali/sql-plan-visualizer/blob/master/docs/README.md">문서 맵 ↗</a></p></footer>
+<footer><p>현재 코드 기준: 2026-12-23. Markdown의 Mermaid, 이 페이지의 HTML/CSS 그림 사용. 외부 그림·CDN·Script 의존 없음.</p><p><a href="index.html">프로젝트 문서</a> · <a href="https://github.com/seo-gali/sql-plan-visualizer/blob/master/docs/README.md">문서 맵 ↗</a></p></footer>
 </main>
 </body>
 </html>
