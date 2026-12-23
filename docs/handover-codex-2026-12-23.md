@@ -128,7 +128,8 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 6. **해결: `scripts/verify.py`의 Ruff 지적 3건.** 동작은 바뀌지 않는다.
 7. **남음(현재 동작 유지):** 파생 테이블·CTE·집합 연산의 `ORDER BY`에서 온 일부 이름은 `DATABASE`로 확정되지 않고 `STATIC`으로 남는다. 확인하지 못한 것을 확정하지 않는 동작이며 틀린 판정은 아니다.
 8. **남음:** `LATERAL` 서브쿼리에서 온 일부 Column이 `UNRESOLVED`로 표시된다.
-9. **남음:** 이 저장소의 라이선스가 정해지지 않았다. 외부 구성 요소의 라이선스는 [라이선스](licenses.md)에 정리했다. 저장소의 라이선스는 사용자가 정한다.
+9. **해결: 저장소의 라이선스.** 사용자가 MIT로 정해 `LICENSE`를 추가했다. 외부 구성 요소는 [라이선스](licenses.md)에 정리했다.
+   `pyproject.toml`은 해시 기준값이 기록된 파일이라 라이선스 항목을 넣지 않았다.
 10. **남음:** Skill이 리포트를 브라우저로 열 때 실행 허락이 필요할 수 있다. 허락을 받을 수 없는 비대화형 실행에서는 열리지 않았다.
 
 ## 6. 검증 결과
@@ -177,4 +178,4 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 
 1. 새 작업 전에 2절의 회귀 테스트로 환경을 확인한다.
 2. 시험 DB를 켜고 통합 테스트와 `verify.py Database`를 새 화면에서 다시 실행한다.
-3. 5절의 7번과 8번을 개선할지, 저장소의 라이선스를 무엇으로 할지는 사용자에게 확인한다.
+3. 5절의 7번과 8번을 개선할지는 사용자에게 확인한다.

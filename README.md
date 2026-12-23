@@ -134,6 +134,6 @@ DB 선택: `--vendor postgres`(기본값)·`mariadb`·`sqlserver`.
 | 분석 흐름·판정 기준·다른 도구와의 차이 | [동작 원리와 분석 범위](docs/concepts.md) |
 | 테스트·검증 이력·문서 게시 | [개발과 검증](docs/development.md) |
 | 보안 경계 | [보안 기준](SECURITY.md) |
-| 글꼴·패키지의 라이선스 | [라이선스](docs/licenses.md) |
+| 저장소(MIT)·글꼴·패키지의 라이선스 | [라이선스](docs/licenses.md) |
 | 이어받을 작업과 남은 문제 | [Codex 인수인계](docs/handover-codex-2026-12-23.md) |
 | 과거 기록을 포함한 전체 목록 | [문서 맵](docs/README.md) |

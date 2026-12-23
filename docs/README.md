@@ -31,7 +31,7 @@ flowchart TD
 | 분석 원리 | [동작 원리와 분석 범위](concepts.md) | 분석 흐름·판정 기준·도구 비교 |
 | 개발 | [개발과 검증](development.md) | 테스트·검증 이력·문서 게시 |
 | 처음 사용·대화 요청·결과 열기 | [그림 사용 안내](usage.html) | Claude Code·Codex 요청, 입력 화면, DB 모드 구분 |
-| 라이선스 | [라이선스](licenses.md) | 저장소의 라이선스 상태·글꼴·패키지 |
+| 라이선스 | [라이선스](licenses.md) | 저장소(MIT)·글꼴·패키지 |
 | 보안 경계·공개 범위 | [보안 기준](../SECURITY.md) | 입력·입력 화면·에이전트 사용·CSP·DB 연결·Secret·Fixture 기준 |
 | 보안 점검·출시 전 확인 | [2026-11-18~19 보안 보고서](security.html) | 수정·검사·비대상·미확인 항목 |
 | 외부 리소스의 실제 해시 대조 | [2026-11-21 무결성 대조](resource-integrity-2026-11-21.md) | 패키지 원본·이미지 digest·Config 검증, 로컬 Layer의 미검증 기록 |
