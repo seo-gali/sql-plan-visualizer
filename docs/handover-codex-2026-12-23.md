@@ -12,7 +12,9 @@
    - 커밋하지 않은 파일: `sqlpvi-with-comparison.zip` (예제 SQL 묶음). 출처를 확인하지 못해 제외했다.
 2. **`.venv`는 현재 저장소 경로로 재설치했다.** `uv run --no-sync sqlpvi`가 바로 동작한다. 절차는 2절에 있다.
 3. **PostgreSQL 기본 서버 거부와 `verify.py Database` 실패는 해결했다.** 내용은 5절의 1번과 2번에 있다.
-4. 이후의 커밋, 푸시, PR은 AGENTS.md의 승인 규칙을 따른다.
+4. **문서를 주제별로 나눴다.** README는 소개와 빠른 시작만 담고, 상세 내용은 [문서 맵](README.md)의 각 문서에 있다.
+   이전 `docs/index.html`의 작업 기록은 `docs/work-history-2026-11.html`로 옮겼다.
+5. 이후의 커밋, 푸시, PR은 AGENTS.md의 승인 규칙을 따른다.
 
 ## 2. 실행 방법
 
@@ -59,7 +61,7 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 
 - CLI는 `.env`를 자동으로 읽지 않는다. 파일을 쓰려면 `uv run --env-file .env ...`로 넘긴다.
 - `.env`는 Git에서 제외된다. `.env.example`에는 값 없는 이름만 둔다. 현재 CLI용 4개만 있고 `SQLPVI_TEST_*`는 없다.
-- URL 형식과 시험 DB의 값은 [README의 환경 변수](../README.md#환경-변수)에 있다.
+- URL 형식과 시험 DB의 값은 [DB 분석의 환경 변수](database.md#환경-변수)에 있다.
 - 접속값을 로그, 리포트, 문서, 커밋에 남기지 않는다.
 
 ## 4. 이번에 바꾼 것

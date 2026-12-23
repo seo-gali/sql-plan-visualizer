@@ -5,8 +5,9 @@
 
 ```mermaid
 flowchart TD
-    Start["사용 목적 선택"] --> Use["사용: 루트 README"]
-    Use --> Guide["그림 안내: usage.html"]
+    Start["사용 목적 선택"] --> Use["소개·빠른 시작: 루트 README"]
+    Use --> Guide["사용: usage.md · usage.html"]
+    Use --> Db["DB 분석: database.md"]
     Start --> Build["개발: .project/plan.md"]
     Start --> Fix["품질 수정·검증 결과"]
     Start --> Security["보안 기준·점검 보고서"]
@@ -20,7 +21,12 @@ flowchart TD
 
 | 목적 | 시작 문서 | 관리 범위 |
 | --- | --- | --- |
-| 설치·CLI·DB 지원 범위 | [README](../README.md) | 현재 실제 동작 |
+| 소개·빠른 시작 | [README](../README.md) · [첫 화면](index.html) | 주요 기능과 문서 안내 |
+| 설치 | [설치](install.md) | 실행 환경·DB별 Driver·재설치 |
+| 명령과 출력 | [사용 방법](usage.md) | Codex·CLI·저장 감지·JSON |
+| DB 분석 | [DB 실행 계획 분석](database.md) | 지원 범위·환경 변수·시험 DB·개선 후보 |
+| 분석 원리 | [동작 원리와 분석 범위](concepts.md) | 분석 흐름·판정 기준·도구 비교 |
+| 개발 | [개발과 검증](development.md) | 테스트·검증 이력·문서 게시 |
 | 처음 사용·대화 요청·결과 열기 | [그림 사용 안내](usage.html) | Skill·CLI 사용 순서와 DB 모드 구분 |
 | 보안 경계·공개 범위 | [보안 기준](../SECURITY.md) | 입력·CSP·DB 연결·Secret·Fixture 기준 |
 | 보안 점검·출시 전 확인 | [2026-11-18~19 보안 보고서](security.html) | 수정·검사·비대상·미확인 항목 |
@@ -39,7 +45,7 @@ flowchart TD
 | 자료 | 역할 |
 | --- | --- |
 | [과거 기록 목록](archive/README.md) | Phase별 지침·실행 결과·기획 정리본의 연결 |
-| [작업 경위 HTML](index.html) | 2026-11-04~07의 요청·변경·검증·설치 실패 기록 |
+| [작업 경위 HTML](work-history-2026-11.html) | 2026-11-04~07의 요청·변경·검증·설치 실패 기록 |
 | [샘플 보고서](examples/hash-spill.html) | 당시 합성 데이터의 실제 결과 예시 |
 
 과거 기록의 날짜·수치·한계 보존. 옛 실행 환경을 현재 상태로 사용하는 방식의 제외.
@@ -48,7 +54,7 @@ flowchart TD
 ## 갱신 위치
 
 1. 기능·안전 계약 변경: `.project/plan.md`에 기준 반영.
-2. 사용 가능한 기능 변경: 루트 README에 명령·제약 반영.
+2. 사용 가능한 기능 변경: 해당 주제의 문서에 명령·제약 반영. README에는 주요 기능과 링크만 유지.
 3. 화면 계약 변경: `design.md`에 반영.
 4. 실제 실행·실패 기록: 날짜가 있는 결과 문서에 추가.
 5. 보관 기획서·옛 Phase 결과: 현재 사용법을 복제하는 추가 갱신 제외.

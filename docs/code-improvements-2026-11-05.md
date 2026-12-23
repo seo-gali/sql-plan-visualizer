@@ -107,5 +107,5 @@ Fixture 추가: `fixtures/sql/hash-spill.sql`. 삭제 파일·신규 의존성·
 후속 확인 당시 문서 그림 10개의 실제 렌더링·SVG 연결 완료. 이후 사용자 요청에 따른 별도 SVG 삭제와 Markdown Mermaid 직접 표시로 전환.
 현재 경위 HTML의 작업 흐름·문서 도표는 HTML/CSS로 직접 작성. SVG 파일·인라인 SVG·이미지 데이터 없이 표시.
 uv 신규 설치는 미완료.
-시도별 명령·결과·경위: [문서 첫 화면](index.html).
+시도별 명령·결과·경위: [작업 기록](work-history-2026-11.html).
 대신 내린 선택: [한 화면 HTML 기록](sqlpvi-decisions-2026-11-05.html).

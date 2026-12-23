@@ -97,7 +97,7 @@ Integration Driver Fixture의 지연 로딩으로 DB 없는 테스트 수집 지
 현재 환경 보존: 기존 `.venv`의 재동기화 미실행.
 새 기본 설치의 의존성 분류 확인과 기존 설치의 실행 성공은 별도 항목.
 
-설치 명령: [README](../README.md#설치와-정적-분석).
+설치 명령: [README](install.md).
 설정·계약 검사: [pyproject.toml](../pyproject.toml), [test_core_install.py](../tests/test_core_install.py).
 
 ## Step 4. 구현 세부 대신 동작을 확인하는 테스트
@@ -193,7 +193,7 @@ Driver import 차단 검사는 이 설치 검증을 대신하지 않는 기준.
 브라우저 확인: F5. 종료: Ctrl+C.
 
 변경 파일: [cli.py](../src/sqlpvi/cli.py), [test_watch.py](../tests/test_watch.py).
-사용 안내: [README](../README.md#반복-수정-한-번-실행과-저장-감지), [그림 안내](usage.html#watch).
+사용 안내: [README](usage.md#반복-수정-한-번-실행과-저장-감지), [그림 안내](usage.html#watch).
 
 범위: 정적 HTML. DB 모드·JSON 결합 거부. 추가 의존성·Lock 변경 없음.
 변경 감지: 0.5초 간격의 파일 내용 해시 비교. 동일 내용의 불필요한 재분석 방지.

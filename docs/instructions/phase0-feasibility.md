@@ -98,7 +98,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-현재 전체 검증 명령: [README](../../README.md#전체-검증).
+현재 전체 검증 명령: [README](../development.md#전체-db-검사).
 
 ## 18. 기술 Gate
 
