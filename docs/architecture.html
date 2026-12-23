@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wthIYWTe65m/rDLrpZ3HqoKy/zcaVMSIK14sQo0HmQY='; style-src 'sha256-w+OSG7jZOqzVWVt3gk4pT/RDifobMWWn9youcuKKonU='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SQLPVI 구조도</title>
+<style>
+:root{color-scheme:light;--ink:#141d2b;--muted:#566377;--line:#dfe4eb;--entry:#c65f8c;--hub:#141d2b;--static:#e8641b;--db:#2566d4;--out:#0e9a69;--base:#4d5f78;--ext:#7867c4;--tool:#c98517}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f8;color:var(--ink);font:15px/1.7 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{max-width:1560px;margin:auto;padding:20px 24px 48px}
+h1{margin:4px 0 2px;font-size:26px;line-height:1.4;letter-spacing:-.02em}h2{margin:0 0 4px;font-size:18px;line-height:1.5}h3{margin:18px 0 6px;font-size:13px;color:var(--muted)}
+p{margin:0 0 10px;overflow-wrap:anywhere}a{color:#1f58b8;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default;opacity:.4}
+:focus-visible{outline:3px solid #2566d4;outline-offset:2px}
+.lead{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px #141d2b0a,0 8px 24px #141d2b0a}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.pills{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#e6e9ef;border-radius:12px}
+.pills button{border:0;background:none;border-radius:9px;padding:6px 13px;font-size:14px;color:#45536a;white-space:nowrap}
+.pills button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px #141d2b26}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.map{overflow-x:auto;padding:10px;position:relative}
+svg{display:block;width:100%;min-width:900px;height:auto;user-select:none}
+.zone{rx:14px;stroke-width:1}.zone-label{font-size:16px;font-weight:700;letter-spacing:.02em}
+.node{cursor:pointer;transition:opacity .2s}.node rect.box{fill:#fff;stroke:#d3d9e2;transition:stroke .2s}
+.node text{font-size:16px;font-weight:700;fill:var(--ink)}.node text.sub{font-size:15px;font-weight:400;fill:#5c697c}
+.node:hover rect.box{stroke:#7c8aa0}.node:focus{outline:none}.node:focus-visible rect.box{stroke:#2566d4;stroke-width:3}
+.node.hub rect.box{fill:#141d2b;stroke:#141d2b}.node.hub text{fill:#fff}.node.hub text.sub{fill:#c3ccda}
+.track{fill:#e9edf2}
+.case{fill:none;stroke:#fff;stroke-width:6}.quiet .case,.case.model{display:none}.quiet .case.on{display:inline}
+.edge{fill:none;stroke:#7f8b9d;stroke-width:1.6;transition:opacity .2s,stroke .2s}.edge.run{stroke-dasharray:5 4}
+.quiet .edge{opacity:.1}.quiet .edge.on{opacity:1}.quiet .zone-g{opacity:.35}.quiet .zone-g.on{opacity:1}
+.quiet .node:not(.on)>*{opacity:.24}.quiet .node:not(.on)>.box{opacity:1;stroke:#e6e9ee}.quiet .hub:not(.on)>.box{fill:#eef0f4}.quiet .hub:not(.on)>text{fill:#141d2b}
+.badge rect{fill:#d9f1e6;stroke:#0a7a53}.badge text{font-size:14px;font-weight:700;fill:#075a3d;text-anchor:middle}.badge.now rect{fill:#0a7a53}.badge.now text{fill:#fff}.badge.next rect{fill:#fff;stroke:#97a3b4}.badge.next text{fill:#46546a}.badge{pointer-events:none}
+.edge.uses{stroke:#e8641b;stroke-width:2.6}.edge.used{stroke:#2566d4;stroke-width:2.6}
+.edge.model{opacity:0}.quiet .edge.model{opacity:0}.quiet .edge.model.on{opacity:1}
+.node.sel rect.box{stroke:var(--ink);stroke-width:2.6}.node.hub.sel rect.box{stroke:#f5823f;stroke-width:4}.node.now rect.box,.node.hub.now rect.box{stroke:#0e9a69;stroke-width:4}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:6px 8px 2px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:22px;margin-right:7px;vertical-align:middle;border-top:2px solid #8b97a9}
+.legend .d::before{border-top-style:dashed}.legend .o::before{border-top:3px solid #e8641b}.legend .i::before{border-top:3px solid #2566d4}
+.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);padding:20px;min-width:0;overflow:auto}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.close{flex:none;padding:3px 11px;border:1px solid #cbd3de;border-radius:9px;background:#fff;font-size:13px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;margin-bottom:8px}
+.c-entry{background:#b14a78}.c-hub{background:var(--hub)}.c-static{background:#bd4a0c}.c-db{background:var(--db)}.c-out{background:#0a7a53}.c-base{background:var(--base)}.c-ext{background:#6656b3}.c-tool{background:#8e5b08}
+.list{list-style:none;margin:0;padding:0}.list li{border-top:1px solid #eceff4}.list li:first-child{border-top:0}
+.list button{display:block;width:100%;padding:7px 4px;border:0;background:none;text-align:left;border-radius:6px;font-size:14px}.list button:hover{background:#f1f4f9}
+.list small,.plain small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+.plain{margin:0;padding:0;list-style:none}.plain li{padding:5px 4px;font-size:14px;overflow-wrap:anywhere}
+.steps{margin:10px 0 0;padding:0;list-style:none}
+.steps button{display:grid;grid-template-columns:26px 1fr;gap:9px;width:100%;padding:8px 6px;border:0;border-radius:9px;background:none;text-align:left;font-size:14px;line-height:1.55}
+.steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e4e8ee;font-size:12px}
+.steps small{display:block;color:var(--muted);font-size:12.5px}
+.steps button:hover{background:#f1f4f9}.steps [aria-current]{background:#e4f5ee}.steps [aria-current] b{background:#0a7a53;color:#fff}
+.move{display:flex;gap:8px;margin-top:12px}.move button{flex:1;padding:8px;border:1px solid #cbd3de;border-radius:10px;background:#fff;font-size:14px;font-weight:700}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px;align-items:start}.below .card{padding:22px 24px}
+.group{display:grid;grid-template-columns:12px 92px 1fr 62px;gap:10px;align-items:center;width:100%;padding:8px 6px;border:0;background:none;border-radius:8px;text-align:left;font-size:14px}.group:hover{background:#f1f4f9}
+.group i{width:12px;height:12px;border-radius:4px}.group svg{min-width:0;height:14px;border-radius:4px}.group .c-entry{background:var(--entry)}.group .c-static{background:var(--static)}.group .c-out{background:var(--out)}.group span:last-child{text-align:right;color:var(--muted)}
+.review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.review button{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-size:14px;line-height:1.6}.review button:hover{border-color:#8291a8}.review [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.review button{display:flex;flex-direction:column;justify-content:flex-start;gap:3px}.review strong{display:flex;width:100%;align-items:flex-start;justify-content:space-between;gap:10px}.review small{color:var(--muted);font-size:13px}
+.tag{flex:none;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#fff0d6;color:#805009}.tag.ok{background:#dff4ea;color:#0a6b49}
+footer{margin-top:22px;font-size:13px;color:var(--muted)}
+@media(max-width:1100px){.layout,.below{grid-template-columns:minmax(0,1fr)}.panel{position:static;max-height:none}}
+@media(max-width:640px){main{padding:14px 12px 32px}h1{font-size:22px}.review{grid-template-columns:minmax(0,1fr)}.below .card,.panel{padding:16px}.pills{width:100%;flex-wrap:nowrap;overflow-x:auto}.pills button{flex:none}.panel.open{position:fixed;z-index:5;top:auto;left:0;right:0;bottom:0;max-height:45vh;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #141d2b40}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">← 프로젝트 문서</a>
+<h1>SQLPVI 구조도</h1>
+<p class="lead">파이썬 모듈 15개와 연결된 도구·DB의 의존 관계입니다. 상자를 선택하면 해당 모듈의 연결만 남습니다.</p>
+<div class="bar"><div class="pills" id="modes" role="group" aria-label="보기 선택"></div></div>
+<div class="layout">
+<div class="card map" id="map"><div class="legend"><span>import</span><span class="d">실행 중 연결</span><span class="o">선택한 모듈이 사용</span><span class="i">선택한 모듈을 사용</span></div></div>
+<aside class="card panel" id="panel" aria-live="polite"></aside>
+</div>
+<div class="below">
+<section class="card"><h2>묶음별 코드 양</h2><p class="lead">선택하면 구조도에서 해당 묶음만 보입니다.</p><div id="groups"></div></section>
+<section class="card"><h2>검토할 점</h2><p class="lead">코드에서 확인한 구조상의 특징입니다. 선택하면 관련 모듈이 표시됩니다.</p><div class="review" id="review"></div></section>
+</div>
+<footer>기준: 커밋 6476048 (2026-12-23). 줄 수는 빈 줄과 주석을 포함합니다.</footer>
+</main>
+<script>
+(() => {
+const REPO = "https://github.com/seo-gali/sql-plan-visualizer/blob/6476048/";
+const COLOR = {entry:"#c65f8c",hub:"#141d2b",static:"#e8641b",db:"#2566d4",out:"#0e9a69",base:"#4d5f78",ext:"#7867c4",tool:"#c98517"};
+const GROUP = {entry:"진입",hub:"조율",static:"정적 분석",db:"DB 수집",out:"결과 생성",base:"공통 모델",ext:"외부",tool:"검증과 도구"};
+const ZONES = [["entry",20,18,560,98,"진입"],["tool",620,18,600,98,"검증과 도구"],["static",20,262,220,334,"정적 분석"],["db",270,262,600,334,"DB 수집"],["out",900,262,320,334,"결과 생성"],["ext",20,630,1200,88,"외부 라이브러리",912,680],["ext",275,734,775,88,"분석 대상 DB",912,784]];
+// id: group, x, y, width, label, lines, path, role, key symbols [name, line]
+const N = {
+skill:["entry",40,50,150,"sqlpvi Skill",0,".agents/skills/sqlpvi/SKILL.md","Codex가 분석 명령을 실행하도록 안내",[]],
+command:["entry",225,50,150,"sqlpvi 명령",0,"pyproject.toml","설치하면 생기는 명령. cli.py의 main 호출",[]],
+main:["entry",410,50,150,"__main__.py",3,"src/sqlpvi/__main__.py","python -m sqlpvi로 실행할 때의 입구",[]],
+verify:["tool",628,50,140,"verify.py",255,"scripts/verify.py","문서·리포트·패키지·DB·게시 결과의 점검",[["verify_environment",82],["generate_report",139],["check_published",160]]],
+browser:["tool",776,50,140,"verify-browser",228,"scripts/verify-browser.mjs","Chrome으로 화면·링크·오류 점검",[["inspectPage",14],["openBrowser",90]]],
+csp:["tool",924,50,140,"update_csp",74,"tools/update_html_csp.py","문서 HTML의 인라인 코드 해시 갱신",[["update",36]]],
+tests:["tool",1072,50,140,"tests",2717,"tests","모든 분석 모듈의 회귀 테스트와 DB 통합 테스트 (모듈별 연결선은 생략)",[]],
+cli:["hub",480,162,280,"cli.py",150,"src/sqlpvi/cli.py","명령 인자 확인과 분석·수집·출력 순서의 조율",[["main",31],["_watch",71],["_analyze_once",95]]],
+analyze:["static",45,300,170,"analyze.py",604,"src/sqlpvi/analyze.py","참조 해석과 SQL Flow 구성, Report 생성",[["analyze",479],["_FlowBuilder",360],["_column_candidates",176],["_visible_sources",107]]],
+table_map:["static",80,400,135,"table_map",244,"src/sqlpvi/table_map.py","관계도에 쓰는 테이블·JOIN·조건 수집",[["build_table_map",94]]],
+parser:["static",45,500,170,"parser.py",100,"src/sqlpvi/parser.py","SQL 해석과 화면용 AST 변환",[["parse_sql",18],["fold_names",34],["ast_model",91]]],
+database:["db",485,300,170,"database.py",53,"src/sqlpvi/database.py","DB 종류에 맞는 수집기 선택과 접속 URL 확인",[["collect_database",23]]],
+postgres:["db",295,400,160,"postgres.py",171,"src/sqlpvi/db/postgres.py","PostgreSQL 권한 검사와 실행 계획 수집",[["collect_postgres",49],["postgres_plan",11]]],
+mariadb:["db",490,400,160,"mariadb.py",129,"src/sqlpvi/db/mariadb.py","MariaDB 권한 검사와 예상 계획 수집",[["collect_mariadb",52],["mariadb_plan",12]]],
+sqlserver:["db",685,400,160,"sqlserver.py",201,"src/sqlpvi/db/sqlserver.py","SQL Server 권한 검사와 SHOWPLAN 수집",[["collect_sqlserver",103],["sqlserver_plan",14]]],
+metadata:["db",295,508,160,"metadata.py",146,"src/sqlpvi/metadata.py","PostgreSQL Catalog 근거로 참조 판정 보강",[["enrich_postgres",17],["bind_catalog",131]]],
+safety:["db",490,508,160,"safety.py",142,"src/sqlpvi/db/safety.py","조회 SQL과 허용된 함수만 통과시키는 검사",[["safe_query",101],["is_loopback_host",73]]],
+recommend:["out",912,300,140,"recommend.py",93,"src/sqlpvi/recommend.py","실측 계획에서 디스크 정렬·해시 개선 후보 생성",[["recommend",18]]],
+diagram:["out",912,376,140,"diagram.py",415,"src/sqlpvi/diagram.py","테이블 관계도의 상자와 연결선 배치",[["build_diagrams",393]]],
+render:["out",1066,300,140,"render.py",61,"src/sqlpvi/render.py","Report를 HTML 파일 하나로 변환",[["render_html",24]]],
+template:["out",912,452,140,"report.html",135,"src/sqlpvi/templates/report.html","리포트 화면의 틀",[]],
+assets:["out",1066,452,140,"report.js·css",191,"src/sqlpvi/assets/report.js","연결 강조·흐름선·한영 전환과 화면 모양",[["highlight",3],["drawFlow",11],["setLanguage",165]]],
+models:["base",20,838,1200,"models.py",221,"src/sqlpvi/models.py","모든 단계가 주고받는 데이터 구조",[["Report",203],["Reference",25],["ExecutionPlan",152]]],
+sqlglot:["ext",45,648,170,"SQLGlot",0,"","SQL 해석 라이브러리",[]],
+psycopg:["ext",295,648,160,"psycopg",0,"","PostgreSQL 드라이버. DB 분석 때만 불러옴",[]],
+pymysql:["ext",490,648,160,"PyMySQL",0,"","MariaDB 드라이버. DB 분석 때만 불러옴",[]],
+pymssql:["ext",685,648,160,"pymssql",0,"","SQL Server 드라이버. DB 분석 때만 불러옴",[]],
+jinja:["ext",1066,648,140,"Jinja2",0,"","HTML 템플릿 라이브러리",[]],
+pg:["ext",295,752,160,"PostgreSQL",0,"","예상 계획과 실제 측정 지원",[]],
+maria:["ext",490,752,160,"MariaDB",0,"","예상 계획 지원",[]],
+mssql:["ext",685,752,160,"SQL Server",0,"","예상 계획 지원. 같은 PC의 DB만 허용",[]]};
+// from, to, kind (i: import, r: run time), reason, points
+const E = [
+["skill","command","r","분석 명령 실행",[190,76,225,76]],
+["command","cli","r","main 호출",[300,102,300,140,540,140,540,162]],
+["main","cli","i","main 호출",[485,102,485,128,580,128,580,162]],
+["verify","cli","r","별도 프로세스로 리포트 생성",[698,102,698,162]],
+["verify","browser","r","화면 점검 실행",[768,76,776,76]],
+["tests","csp","i","CSP 갱신 테스트",[1072,76,1064,76]],
+["cli","analyze","i","정적 분석 실행",[530,214,530,246,130,246,130,300]],
+["cli","parser","i","입력 오류 형식 사용",[480,188,228,188,228,526,215,526]],
+["cli","database","i","실행 계획 수집 요청",[570,214,570,300]],
+["cli","recommend","i","개선 후보 생성",[670,214,670,250,1020,250,1020,300]],
+["cli","render","i","HTML 생성",[710,214,710,236,1136,236,1136,300]],
+["analyze","parser","i","SQL 해석과 AST 변환",[62,352,62,500]],
+["analyze","table_map","i","관계도 데이터 수집",[150,352,150,400]],
+["table_map","parser","i","SQL 원문 위치 계산",[150,452,150,500]],
+["table_map","sqlglot","i","JOIN과 조건 탐색",[80,426,32,426,32,618,70,618,70,648]],
+["table_map","models","i","관계도 데이터 생성",[215,438,241,438,241,838]],
+["analyze","sqlglot","i","구문 노드와 범위 탐색",[45,326,32,326,32,618,70,618,70,648]],
+["parser","sqlglot","i","SQL 해석과 이름 정규화",[110,552,110,648]],
+["database","postgres","i","PostgreSQL 수집 연결",[545,352,545,376,375,376,375,400]],
+["database","mariadb","i","MariaDB 수집 연결",[570,352,570,400]],
+["database","sqlserver","i","SQL Server 수집 연결",[595,352,595,376,765,376,765,400]],
+["database","safety","i","오류 형식 사용",[655,326,857,326,857,534,650,534]],
+["postgres","safety","i","SQL과 접속 주소 검사",[415,452,415,480,540,480,540,508]],
+["mariadb","safety","i","SQL과 접속 주소 검사",[570,452,570,508]],
+["sqlserver","safety","i","SQL과 접속 주소 검사",[740,452,740,480,600,480,600,508]],
+["postgres","metadata","i","Catalog 근거 보강",[345,452,345,508]],
+["metadata","safety","i","오류 형식 사용",[455,534,490,534]],
+["safety","parser","i","검사할 SQL 재해석",[555,560,555,578,130,578,130,552]],
+["safety","sqlglot","i","구문 노드 종류 검사",[590,560,590,602,170,602,170,648]],
+["postgres","psycopg","r","DB 접속",[295,426,282,426,282,620,325,620,325,648]],
+["metadata","psycopg","r","드라이버 오류 처리",[375,560,375,648]],
+["mariadb","pymysql","r","DB 접속",[490,426,472,426,472,620,520,620,520,648]],
+["sqlserver","pymssql","r","DB 접속",[800,452,800,648]],
+["render","diagram","i","관계도 배치",[1080,352,1080,364,982,364,982,376]],
+["diagram","models","i","보고서 데이터 읽기",[912,402,888,402,888,838]],
+["render","jinja","i","템플릿 렌더링",[1206,326,1213,326,1213,610,1170,610,1170,648]],
+["render","template","r","화면 틀 읽기",[1110,352,1110,440,982,440,982,452]],
+["render","assets","r","스크립트와 스타일 포함",[1150,352,1150,452]],
+["psycopg","pg","r","권한 확인·EXPLAIN·Catalog 조회",[375,700,375,752]],
+["pymysql","maria","r","권한 확인·EXPLAIN",[570,700,570,752]],
+["pymssql","mssql","r","권한 확인·SHOWPLAN",[765,700,765,752]],
+["analyze","models","i","보고서 데이터 생성",[215,338,232,338,232,838]],
+["parser","models","i","AST와 위치 데이터 생성",[215,538,250,538,250,838]],
+["database","models","i","입출력 자료형",[630,352,630,364,676,364,676,838]],
+["postgres","models","i","실행 계획 생성",[455,426,464,426,464,838]],
+["mariadb","models","i","실행 계획 생성",[650,426,659,426,659,838]],
+["sqlserver","models","i","실행 계획 생성",[845,440,878,440,878,838]],
+["metadata","models","i","참조와 근거 데이터 사용",[295,534,266,534,266,838]],
+["recommend","models","i","실행 계획 읽기와 후보 생성",[912,326,896,326,896,838]],
+["render","models","i","보고서 데이터 읽기",[1066,326,1059,326,1059,838]]];
+const COMMON = [["cli","인자 확인","옵션 조합 확인. 출력이 입력 파일을 덮어쓰면 거부"],["cli","SQL 읽기","1MiB 이하의 UTF-8 파일"],["parser","SQL 해석","조회문 하나만 허용"],["analyze","참조와 흐름 분석","Report 생성"],["table_map","테이블 관계 수집","테이블·JOIN·조건을 관계도용으로 정리"]];
+const OUT = [["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["render","HTML 생성","틀·스크립트·스타일을 파일 하나로 포함"],["cli","파일 저장","저장 경로 출력"]];
+const pg = run => [...COMMON,["database","수집기 선택","SQLPVI_POSTGRES_URL 확인"],["safety","SQL 안전 검사","쓰기·잠금·허용 밖 함수 거부"],["postgres","접속과 권한 검사","읽기 전용 접속. 쓰기 권한이 있는 계정 거부"],["pg",run?"조회 실행과 측정":"예상 계획 조회",run?"EXPLAIN ANALYZE. 조회가 실제로 실행됨":"EXPLAIN. 조회는 실행되지 않음"],["metadata","참조 판정 보강","테이블·열·색인 정보로 확인"],["recommend",run?"개선 후보 생성":"개선 후보 확인",run?"디스크 정렬·해시 임시 파일의 근거가 있을 때만 표시":"실측값이 없어 후보 없음"],...OUT];
+const other = (id,db,env,gate,plan) => [...COMMON,["database","수집기 선택",env+" 확인"],["safety","SQL 안전 검사","쓰기·잠금·허용 밖 함수 거부"],[id,"접속과 권한 검사",gate],[db,"예상 계획 조회",plan],...OUT];
+const FLOWS = {
+file:["파일 분석",[...COMMON,...OUT]],
+watch:["저장 감지",[["cli","파일 변경 확인","0.5초마다 내용 비교"],["parser","SQL 해석","오류가 나면 이전 HTML 유지"],["analyze","참조와 흐름 분석","Report 생성"],["table_map","테이블 관계 수집","테이블·JOIN·조건을 관계도용으로 정리"],["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["render","HTML 생성","같은 파일 갱신"],["cli","다음 저장 대기","브라우저는 F5로 새로 고침"]]],
+pg:["PostgreSQL 예상",pg(false)],
+run:["PostgreSQL 실측",pg(true)],
+maria:["MariaDB",other("mariadb","maria","SQLPVI_MARIADB_URL","읽기 전용 트랜잭션. 조회 외 권한 거부","EXPLAIN FORMAT=JSON")],
+mssql:["SQL Server",other("sqlserver","mssql","SQLPVI_SQLSERVER_URL","같은 PC의 DB만 허용. 조회 외 권한 거부","SHOWPLAN_XML. 조회는 실행되지 않음")]};
+const REVIEW = [
+["ok","모듈 순환 참조 없음","import가 한 방향으로만 이어집니다. models.py는 다른 모듈을 불러오지 않습니다.",["cli","analyze","parser","models"]],
+["ok","DB 드라이버의 지연 로딩","드라이버는 DB 분석 때만 불러옵니다. 파일 분석은 드라이버 없이 동작합니다.",["postgres","mariadb","sqlserver","psycopg","pymysql","pymssql"]],
+["","analyze.py에 몰린 코드","604줄로 전체 파이썬 코드의 약 22%입니다. 이름 해석·흐름 구성·보고서 조립이 한 파일에 있습니다.",["analyze"]],
+["","metadata.py의 위치","PostgreSQL 전용이지만 db 폴더 바깥에 있습니다. 모듈 순환은 아니지만 폴더 단위로는 서로 참조합니다.",["postgres","metadata","safety"]],
+["","PostgreSQL 수집의 부수 효과","실행 계획을 돌려주면서 전달받은 Report도 직접 바꿉니다. 다른 두 DB와 방식이 다릅니다.",["database","postgres","metadata","models"]],
+["","오류 형식의 위치","DatabaseError가 안전 검사 모듈에 있어 오류만 필요한 모듈도 safety.py에 의존합니다.",["safety","database","metadata"]],
+["","DB별로 반복되는 코드","MariaDB와 SQL Server에 접속 URL 확인과 오류 처리 코드가 비슷하게 있습니다.",["mariadb","sqlserver"]],
+["","이 PC에 묶인 점검 도구","verify.py가 Windows 경로와 Git에서 제외된 검증 기록을 사용합니다. 새로 내려받은 폴더에서는 일부 점검이 실패할 수 있습니다.",["verify","browser"]]];
+const S = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+const svgEl = (tag, attrs, parent, text) => { const e = document.createElementNS(S, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
+const el = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
+const svg = svgEl("svg", {viewBox: "10 8 1220 884", role: "group", "aria-label": "모듈 의존 구조도"});
+$("map").append(svg);
+const defs = svgEl("defs", {}, svg);
+for (const [id, c] of [["a", "#8b97a9"], ["uses", "#e8641b"], ["used", "#2566d4"]]) {
+  const m = svgEl("marker", {id: "m-" + id, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: id === "a" ? 8 : 9, markerHeight: id === "a" ? 8 : 9, markerUnits: "userSpaceOnUse", orient: "auto"}, defs);
+  svgEl("path", {d: "M0 0L8 4L0 8z", fill: c}, m);
+}
+const zones = ZONES.map(([g, x, y, w, h, t, tx, ty]) => { const z = svgEl("g", {class: "zone-g"}, svg); z.dataset.g = g; svgEl("rect", {class: "zone", x, y, width: w, height: h, rx: 14, fill: COLOR[g], "fill-opacity": .08, stroke: COLOR[g], "stroke-opacity": .28}, z); svgEl("text", {class: "zone-label", x: tx ?? x + 14, y: ty ?? y + 17, fill: "#46546a"}, z, t); return z; });
+const route = p => { let d = `M${p[0]} ${p[1]}`; for (let i = 2; i < p.length; i += 2) { const [x, y] = [p[i], p[i + 1]]; if (i + 2 < p.length) { const [a, b, c, e] = [p[i - 2], p[i - 1], p[i + 2], p[i + 3]]; const r = Math.min(8, Math.hypot(x - a, y - b) / 2, Math.hypot(c - x, e - y) / 2); d += `L${x - Math.sign(x - a) * r} ${y - Math.sign(y - b) * r}Q${x} ${y} ${x + Math.sign(c - x) * r} ${y + Math.sign(e - y) * r}`; } else d += `L${x} ${y}`; } return d; };
+const layer = svgEl("g", {}, svg), front = svgEl("g", {}, svg);
+const edges = E.map(([from, to, kind, why, pts]) => { const d = route(pts), under = svgEl("path", {d, class: "case" + (to === "models" ? " model" : "")}, layer), path = svgEl("path", {d, class: "edge" + (kind === "r" ? " run" : "") + (to === "models" ? " model" : ""), "marker-end": "url(#m-a)"}, layer); return {from, to, kind, why, path, under}; });
+const nodes = {};
+for (const [id, [g, x, y, w, label, lines, , role]] of Object.entries(N)) {
+  const n = svgEl("g", {class: "node" + (g === "hub" ? " hub" : ""), tabindex: 0, role: "button", "aria-label": `${label}. ${role}`}, front); nodes[id] = n;
+  const h = id === "models" ? 46 : 52;
+  svgEl("rect", {class: "box", x, y, width: w, height: h, rx: 9}, n);
+  if (g !== "hub") svgEl("rect", {x, y: y + 8, width: 5, height: h - 16, rx: 2.5, fill: COLOR[g]}, n);
+  const wide = id === "models" || id === "cli";
+  svgEl("text", {x: x + 16, y: id === "cli" ? y + 32 : id === "models" ? y + 29 : lines ? y + 23 : y + 32}, n, label);
+  if (id === "models") svgEl("text", {class: "sub", x: x + 118, y: y + 29}, n, "모듈 11개가 함께 쓰는 데이터 구조 (선택하면 연결선 표시)");
+  if (id === "cli") svgEl("text", {class: "sub", x: x + 78, y: y + 32}, n, "실행 순서 조율");
+  if (lines) svgEl("text", {class: "sub", x: x + w - 12, y: id === "cli" ? y + 32 : id === "models" ? y + 29 : y + 43, "text-anchor": "end"}, n, lines.toLocaleString() + "줄");
+  if (lines && !wide && id !== "tests") { const room = w - 82; svgEl("rect", {class: "track", x: x + 16, y: y + 36, width: room, height: 4, rx: 2}, n); svgEl("rect", {x: x + 16, y: y + 36, width: Math.max(3, room * Math.min(1, lines / 596)), height: 4, rx: 2, fill: COLOR[g]}, n); }
+  n.addEventListener("click", e => { e.stopPropagation(); pick(id); });
+  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(id); } });
+}
+let mode = "all", at = 0;
+function head(title, p) { const h = el("div", "head", undefined, p); el("h2", "", title, h); const b = el("button", "close", "닫기", h); b.type = "button"; b.addEventListener("click", overview); p.classList.add("open"); }
+function center(id) { const m = $("map"), scale = svg.getBoundingClientRect().width / 1220; m.scrollTo({left: (N[id][1] + N[id][3] / 2 - 10) * scale - m.clientWidth / 2, behavior: "auto"}); if (innerWidth <= 640) { const box = nodes[id].getBoundingClientRect(); scrollBy(0, box.top - innerHeight * .22); } }
+function fit() { $("panel").style.maxHeight = innerWidth > 1100 ? Math.min($("map").offsetHeight, innerHeight - 24) + "px" : ""; }
+function clear() {
+  svg.querySelectorAll(".badge").forEach(b => b.remove());
+  $("panel").classList.remove("open");
+  svg.classList.remove("quiet");
+  Object.values(nodes).forEach(n => n.classList.remove("on", "sel", "now"));
+  zones.forEach(z => z.classList.remove("on"));
+  edges.forEach(e => { e.path.classList.remove("on", "uses", "used"); e.under.classList.remove("on"); e.path.setAttribute("marker-end", "url(#m-a)"); });
+  document.querySelectorAll("#review button").forEach(b => b.setAttribute("aria-pressed", "false"));
+}
+function light(ids) { svg.classList.add("quiet"); ids.forEach(i => { nodes[i].classList.add("on"); zones.forEach(z => { if (z.dataset.g === N[i][0]) z.classList.add("on"); }); }); }
+function line(e, cls) { e.path.classList.add("on"); e.under.classList.add("on"); if (cls) { e.path.classList.add(cls); e.path.setAttribute("marker-end", `url(#m-${cls})`); } layer.append(e.under, e.path); }
+function between(ids) { edges.filter(e => ids.includes(e.from) && ids.includes(e.to)).forEach(e => line(e)); }
+function links(title, list, side) {
+  el("h3", "", `${title} ${list.length}개`, $("panel"));
+  if (!list.length) { el("p", "lead", "없음", $("panel")); return; }
+  const ul = el("ul", "list", undefined, $("panel"));
+  for (const e of list) { const b = el("button", "", N[e[side]][4], el("li", "", undefined, ul)); b.type = "button"; el("small", "", e.why, b); b.addEventListener("click", () => pick(e[side])); }
+}
+function pills() { document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === mode))); }
+function pick(id) {
+  mode = "all"; pills(); clear();
+  const uses = edges.filter(e => e.from === id), used = edges.filter(e => e.to === id), n = N[id];
+  light([id, ...uses.map(e => e.to), ...used.map(e => e.from)]); nodes[id].classList.add("sel");
+  uses.forEach(e => line(e, "uses")); used.forEach(e => line(e, "used"));
+  const p = $("panel"); p.replaceChildren(); p.scrollTop = 0;
+  el("span", "chip c-" + n[0], GROUP[n[0]], p); head(n[4], p); el("p", "", n[7], p); center(id);
+  if (n[6]) { const a = el("a", "", `코드 보기${n[5] ? ` (${n[5].toLocaleString()}줄)` : ""} ↗`, p); a.href = REPO + n[6]; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  if (n[8].length) { el("h3", "", "주요 함수와 클래스", p); const ul = el("ul", "plain", undefined, p); for (const [name, ln] of n[8]) { const a = el("a", "", name, el("li", "", undefined, ul)); a.href = REPO + n[6] + "#L" + ln; a.target = "_blank"; a.rel = "noopener noreferrer"; } }
+  links("사용하는 대상", uses, "to"); links("사용되는 곳", used, "from");
+}
+function overview() {
+  mode = "all"; pills(); clear(); const p = $("panel"); p.replaceChildren();
+  el("h2", "", "세 갈래로 나뉜 구조", p); el("p", "lead", "cli.py가 아래 세 묶음을 차례로 부릅니다.", p);
+  const ul = el("ul", "list", undefined, p);
+  for (const [g, t] of [["static", "SQL을 읽어 참조와 흐름 분석"], ["db", "DB를 지정했을 때만 실행 계획 수집"], ["out", "개선 후보와 HTML 리포트 생성"]]) { const b = el("button", "", GROUP[g], el("li", "", undefined, ul)); b.type = "button"; el("small", "", t, b); b.addEventListener("click", () => group(g)); }
+  el("h3", "", "처음 볼 때의 순서", p);
+  const u2 = el("ul", "list", undefined, p);
+  for (const [f, t] of [["file", "가장 짧은 실행 경로"], ["pg", "DB 수집과 안전 검사가 더해진 경로"]]) { const b = el("button", "", FLOWS[f][0], el("li", "", undefined, u2)); b.type = "button"; el("small", "", t, b); b.addEventListener("click", () => flow(f, 0)); }
+}
+function group(g) {
+  mode = "all"; pills(); clear(); const ids = Object.keys(N).filter(i => N[i][0] === g); light(ids); between(ids);
+  const p = $("panel"); p.replaceChildren(); el("span", "chip c-" + g, "묶음", p); head(GROUP[g], p); center(ids[0]);
+  const ul = el("ul", "list", undefined, p); for (const i of ids) { const b = el("button", "", N[i][4], el("li", "", undefined, ul)); b.type = "button"; el("small", "", N[i][7], b); b.addEventListener("click", () => pick(i)); }
+}
+function flow(f, i) {
+  mode = f; at = i; pills(); clear(); const steps = FLOWS[f][1], ids = [...new Set(steps.map(s => s[0]))];
+  const extra = {pg: "psycopg", maria: "pymysql", mssql: "pymssql"}; ids.slice().forEach(x => { if (extra[x]) ids.push(extra[x]); });
+  light(ids); between(ids); const now = steps[i][0]; nodes[now].classList.add("now"); center(now);
+  for (const id of new Set(steps.map(s => s[0]))) {
+    let bx = N[id][1] - 16;
+    steps.forEach((s, k) => { if (s[0] !== id) return; const bw = k > 8 ? 30 : 24, by = N[id][2] - 15, g = svgEl("g", {class: "badge " + (k === i ? "now" : k < i ? "past" : "next")}, front); svgEl("rect", {x: bx, y: by, width: bw, height: 24, rx: 12}, g); svgEl("text", {x: bx + bw / 2, y: by + 17}, g, String(k + 1)); bx += bw + 3; });
+  }
+  const p = $("panel"); p.replaceChildren(); head(FLOWS[f][0], p); el("p", "lead", `${steps.length}단계 중 ${i + 1}단계`, p);
+  const m = el("div", "move", undefined, p);
+  for (const [t, d] of [["이전", -1], ["다음", 1]]) { const b = el("button", "", t, m); b.type = "button"; b.disabled = i + d < 0 || i + d >= steps.length; b.addEventListener("click", () => { flow(f, i + d); const again = [...document.querySelectorAll(".move button")].find(x => x.textContent === t); (again.disabled ? document.querySelector(".steps [aria-current]") : again).focus({preventScroll: true}); }); }
+  const ol = el("ol", "steps", undefined, p);
+  steps.forEach(([id, t, d], k) => { const b = el("button", "", undefined, el("li", "", undefined, ol)); b.type = "button"; if (k === i) b.setAttribute("aria-current", "step"); el("b", "", String(k + 1), b); const s = el("span", "", t, b); el("small", "", `${N[id][4]} · ${d}`, s); b.addEventListener("click", () => flow(f, k)); });
+}
+for (const [m, t] of [["all", "전체 구조"], ...Object.entries(FLOWS).map(([k, v]) => [k, v[0]])]) { const b = el("button", "", t, $("modes")); b.type = "button"; b.dataset.m = m; b.addEventListener("click", () => m === "all" ? overview() : flow(m, 0)); }
+const sums = ["static", "db", "out", "hub", "base", "entry"].map(g => [g, Object.values(N).filter(n => n[0] === g).reduce((a, n) => a + n[5], 0)]).sort((a, b) => b[1] - a[1]);
+for (const [g, total] of sums) { const b = el("button", "group", undefined, $("groups")); b.type = "button"; const dot = el("i", "c-" + g, undefined, b); dot.setAttribute("aria-hidden", "true"); el("span", "", GROUP[g], b); const s = svgEl("svg", {viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true"}, b); svgEl("rect", {width: Math.max(1, total / sums[0][1] * 100), height: 8, fill: COLOR[g]}, s); el("span", "", total.toLocaleString() + "줄", b); b.addEventListener("click", () => { group(g); show(); }); }
+for (const [ok, t, d, ids] of REVIEW) { const b = el("button", "", undefined, $("review")); b.type = "button"; b.setAttribute("aria-pressed", "false"); const s = el("strong", "", undefined, b); el("span", "", t, s); el("span", "tag" + (ok ? " ok" : ""), ok ? "양호" : "검토", s); el("small", "", d, b);
+  b.addEventListener("click", () => { mode = "all"; pills(); clear(); light(ids); between(ids); b.setAttribute("aria-pressed", "true"); const p = $("panel"); p.replaceChildren(); head(t, p); center(ids[0]); el("p", "", d, p); el("h3", "", "관련 모듈", p); const ul = el("ul", "list", undefined, p); for (const i of ids) { const x = el("button", "", N[i][4], el("li", "", undefined, ul)); x.type = "button"; el("small", "", N[i][7], x); x.addEventListener("click", () => pick(i)); } show(); }); }
+function show() { document.querySelector(".layout").scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+svg.addEventListener("click", overview);
+document.addEventListener("keydown", e => { if (e.key === "Escape") overview(); if (mode !== "all" && !e.target.closest?.("svg") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const n = at + (e.key === "ArrowRight" ? 1 : -1); if (n >= 0 && n < FLOWS[mode][1].length) flow(mode, n); } });
+overview();
+fit(); addEventListener("resize", fit);
+})();
+</script>
+</body>
+</html>

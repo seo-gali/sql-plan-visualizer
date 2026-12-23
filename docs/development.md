@@ -68,7 +68,8 @@ Temp 경로 접근 오류 시 대응: 사용 가능한 새 프로젝트 내부 �
 문서 사이트 진입점: `docs/index.html`. 소개·사용법의 주제별 탭과 이전·다음 이동 지원.
 흐름도의 HTML/CSS 직접 표시와 인터넷 없는 열람 지원.
 HTML 수정 후 `python tools/update_html_csp.py`로 CSP Hash 갱신. 선택 기록·샘플 보고서의 `docs` 내부 상대 경로 연결. 문서 HTML의 그림은 파일 안에 포함. Mermaid 실행 도구 요구 없음.
-첫 화면 사진의 원본: `docs/images/report-join.png`. 사진 교체 시 `docs/index.html`의 포함 데이터도 함께 갱신.
+첫 화면 사진의 원본: `docs/images/report-map.png`. 사진 교체 시 `docs/index.html`의 포함 데이터도 함께 갱신.
+구조도 `docs/architecture.html`의 모듈·연결·줄 수: 직접 기록한 값. 모듈 구조 변경 시 함께 갱신.
 
 GitHub 웹 게시 방법: 저장소 업로드 후 Settings → Pages → Deploy from a branch → 게시할 브랜치와 `/docs` 선택.
 `docs/.nojekyll`: 별도 Jekyll 변환 없는 정적 파일 제공.

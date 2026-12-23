@@ -25,6 +25,7 @@ flowchart TD
 | 설치 | [설치](install.md) | 실행 환경·DB별 Driver·재설치 |
 | 명령과 출력 | [사용 방법](usage.md) | Codex·CLI·저장 감지·JSON |
 | DB 분석 | [DB 실행 계획 분석](database.md) | 지원 범위·환경 변수·시험 DB·개선 후보 |
+| 구조 검토 | [구조도](architecture.html) | 모듈의 의존 관계·실행 순서·검토할 점 |
 | 분석 원리 | [동작 원리와 분석 범위](concepts.md) | 분석 흐름·판정 기준·도구 비교 |
 | 개발 | [개발과 검증](development.md) | 테스트·검증 이력·문서 게시 |
 | 처음 사용·대화 요청·결과 열기 | [그림 사용 안내](usage.html) | Skill·CLI 사용 순서와 DB 모드 구분 |

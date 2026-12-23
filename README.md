@@ -4,13 +4,14 @@ SQL 파일의 JOIN 관계와 DB 실행 계획을 HTML 한 장으로 보여 주�
 
 [프로젝트 소개](https://seo-gali.github.io/sql-plan-visualizer/) · [그림 사용 안내](https://seo-gali.github.io/sql-plan-visualizer/usage.html) · [문서 맵](docs/README.md)
 
-![SQLPVI 리포트 화면. 예제 JOIN의 SQL 원문, 연결 상태가 표시된 참조 8건, AST, Scan 2개와 Join·Filter·Project로 이어지는 SQL Flow](docs/images/report-join.png)
+![SQLPVI 리포트의 테이블 관계도. recent, customers, sales, coupons, grades, categories 상자 6개와 이를 잇는 JOIN 3개, LEFT JOIN 2개](docs/images/report-map.png)
 
-예제 `fixtures/sql/join.sql`의 실제 분석 화면.
+예제 `fixtures/sql/shop-sales.sql`의 실제 분석 화면.
 
 ## 확인할 수 있는 내용
 
-- **SQL 구조:** Table·Alias·JOIN 조건의 연결과 처리 흐름.
+- **테이블 관계도:** 쿼리에 나온 테이블·컬럼·JOIN 조건을 그림으로 연결. 테이블 선택 시 관련 연결과 SQL 위치 강조.
+- **SQL 구조:** 처리 단계의 순서와 구문 트리.
 - **참조:** Column이 가리키는 Table. 근거가 부족한 참조는 `AMBIGUOUS`·`UNRESOLVED`로 표시.
 - **실행 계획:** DB가 선택한 JOIN 연산·접근 방식·인덱스. `--database` 지정 시에만 조회.
 - **개선 후보:** PostgreSQL 실측에서 근거가 확인된 디스크 정렬·해시 임시 파일.
@@ -23,8 +24,8 @@ SQL 파일의 JOIN 관계와 DB 실행 계획을 HTML 한 장으로 보여 주�
 
 ```powershell
 uv --cache-dir .uv-cache sync --locked --no-dev
-uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --output artifacts/join.html
-Invoke-Item artifacts/join.html
+uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/shop-sales.sql --output artifacts/shop-sales.html
+Invoke-Item artifacts/shop-sales.html
 ```
 
 Codex 사용 시: 대화창에 `$sqlpvi`와 입력·출력 경로 입력. 순서: [사용 방법](docs/usage.md).
@@ -52,6 +53,12 @@ DB 선택: `--vendor postgres`(기본값)·`mariadb`·`sqlserver`.
 
 `.env` 파일의 자동 로드 없음. URL 형식·설정 방법·시험용 변수: [환경 변수 안내](docs/database.md#환경-변수).
 
+## 구조
+
+[![SQLPVI 구조도. 진입, 정적 분석, DB 수집, 결과 생성 묶음과 연결선](docs/images/architecture.png)](https://seo-gali.github.io/sql-plan-visualizer/architecture.html)
+
+모듈별 연결과 분석 모드별 실행 순서: [구조도 열기](https://seo-gali.github.io/sql-plan-visualizer/architecture.html).
+
 ## 사용 전 확인
 
 - 리포트에 SQL 원문과 DB 객체 이름 포함. 공개 전 내용 검토 필요.
@@ -66,6 +73,7 @@ DB 선택: `--vendor postgres`(기본값)·`mariadb`·`sqlserver`.
 | 설치와 DB별 Driver | [설치](docs/install.md) |
 | 명령·저장 감지·JSON 출력 | [사용 방법](docs/usage.md) |
 | 접속·환경 변수·실행 계획·개선 후보 | [DB 실행 계획 분석](docs/database.md) |
+| 모듈의 의존 관계와 실행 순서 | [구조도](https://seo-gali.github.io/sql-plan-visualizer/architecture.html) |
 | 분석 흐름·판정 기준·다른 도구와의 차이 | [동작 원리와 분석 범위](docs/concepts.md) |
 | 테스트·검증 이력·문서 게시 | [개발과 검증](docs/development.md) |
 | 보안 경계 | [보안 기준](SECURITY.md) |
