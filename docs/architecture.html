@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T0m+K8lM+lfCFDlYTMW+vKQQDNh1vmjys/mfD+ieeK0='; style-src 'sha256-w+OSG7jZOqzVWVt3gk4pT/RDifobMWWn9youcuKKonU='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vAMOkmNbl9DafgytNVWAQ/kyrtZxJ2U+0S/iiiIY0HM='; style-src 'sha256-w+OSG7jZOqzVWVt3gk4pT/RDifobMWWn9youcuKKonU='; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
@@ -83,11 +83,11 @@ footer{margin-top:22px;font-size:13px;color:var(--muted)}
 <section class="card"><h2>묶음별 코드 양</h2><p class="lead">선택하면 구조도에서 해당 묶음만 보입니다.</p><div id="groups"></div></section>
 <section class="card"><h2>검토할 점</h2><p class="lead">코드에서 확인한 구조상의 특징입니다. 선택하면 관련 모듈이 표시됩니다.</p><div class="review" id="review"></div></section>
 </div>
-<footer>기준: 커밋 d78655c (2026-12-23). 줄 수는 빈 줄과 주석을 포함합니다.</footer>
+<footer>기준: 커밋 13a1649 (2026-12-23). 줄 수는 빈 줄과 주석을 포함합니다.</footer>
 </main>
 <script>
 (() => {
-const REPO = "https://github.com/seo-gali/sql-plan-visualizer/blob/d78655c/";
+const REPO = "https://github.com/seo-gali/sql-plan-visualizer/blob/13a1649/";
 const COLOR = {entry:"#c65f8c",hub:"#141d2b",static:"#e8641b",db:"#2566d4",out:"#0e9a69",base:"#4d5f78",ext:"#7867c4",tool:"#c98517"};
 const GROUP = {entry:"진입",hub:"조율",static:"정적 분석",db:"DB 수집",out:"결과 생성",base:"공통 모델",ext:"외부",tool:"검증과 도구"};
 const ZONES = [["entry",20,18,560,98,"진입"],["tool",620,18,600,98,"검증과 도구"],["static",20,262,220,334,"정적 분석"],["db",270,262,600,334,"DB 수집"],["out",900,262,320,334,"결과 생성"],["ext",20,630,1200,88,"외부 라이브러리",912,680],["ext",275,734,775,88,"분석 대상 DB",912,784]];
@@ -100,7 +100,7 @@ verify:["tool",628,50,140,"verify.py",255,"scripts/verify.py","문서·리포트
 browser:["tool",776,50,140,"verify-browser",232,"scripts/verify-browser.mjs","Chrome으로 화면·링크·오류 점검",[["inspectPage",14],["openBrowser",94]]],
 csp:["tool",924,50,140,"update_csp",74,"tools/update_html_csp.py","문서 HTML의 인라인 코드 해시 갱신",[["update",36]]],
 tests:["tool",1072,50,140,"tests",2717,"tests","모든 분석 모듈의 회귀 테스트와 DB 통합 테스트 (모듈별 연결선은 생략)",[]],
-cli:["hub",480,162,280,"cli.py",156,"src/sqlpvi/cli.py","명령 인자 확인과 분석·수집·출력 순서의 조율",[["main",32],["_watch",77],["_analyze_once",101]]],
+cli:["hub",480,162,280,"cli.py",170,"src/sqlpvi/cli.py","명령 인자 확인과 분석·수집·출력 순서의 조율",[["main",32],["_watch",84],["_analyze_once",108]]],
 analyze:["static",45,300,170,"analyze.py",648,"src/sqlpvi/analyze.py","참조 해석과 SQL Flow 구성, Report 생성",[["analyze",523],["_FlowBuilder",360],["_column_candidates",176],["_visible_sources",107]]],
 server:["entry",850,162,140,"server.py",128,"src/sqlpvi/server.py","쿼리를 붙여 넣는 화면. 이 PC에서만 접속",[["serve",112],["_analyze",94]]],
 table_map:["static",80,400,135,"table_map",245,"src/sqlpvi/table_map.py","관계도에 쓰는 테이블·JOIN·조건 수집",[["build_table_map",94]]],
@@ -114,9 +114,9 @@ safety:["db",490,508,160,"safety.py",142,"src/sqlpvi/db/safety.py","조회 SQL�
 recommend:["out",912,300,140,"recommend.py",93,"src/sqlpvi/recommend.py","실측 계획에서 디스크 정렬·해시 개선 후보 생성",[["recommend",18]]],
 diagram:["out",912,376,140,"diagram.py",558,"src/sqlpvi/diagram.py","관계도 한 장의 상자와 연결선 배치",[["build_diagram",525]]],
 flow_steps:["out",1066,376,120,"flow_steps",195,"src/sqlpvi/flow_steps.py","SQL Flow를 쉬운 말의 단계로 정리",[["build_steps",92]]],
-render:["out",1066,300,140,"render.py",113,"src/sqlpvi/render.py","Report를 HTML 파일 하나로 변환",[["render_html",76]]],
-template:["out",912,452,140,"report.html",169,"src/sqlpvi/templates/report.html","리포트 화면의 틀",[]],
-assets:["out",1066,452,140,"report.js·css",290,"src/sqlpvi/assets/report.js","관계도 선택·연결 강조·한영 전환과 화면 모양",[["highlight",3],["pick",13],["setLanguage",248]]],
+render:["out",1066,300,140,"render.py",146,"src/sqlpvi/render.py","Report를 HTML 파일 하나로 변환",[["render_html",106]]],
+template:["out",912,452,140,"report.html",172,"src/sqlpvi/templates/report.html","리포트 화면의 틀",[]],
+assets:["out",1066,452,140,"report.js·css",296,"src/sqlpvi/assets/report.js","관계도 선택·연결 강조·한영 전환과 화면 모양",[["highlight",3],["pick",16],["setLanguage",253]]],
 models:["base",20,838,1200,"models.py",225,"src/sqlpvi/models.py","모든 단계가 주고받는 데이터 구조",[["Report",207],["Reference",25],["ExecutionPlan",156]]],
 sqlglot:["ext",45,648,170,"SQLGlot",0,"","SQL 해석 라이브러리",[]],
 psycopg:["ext",295,648,160,"psycopg",0,"","PostgreSQL 드라이버. DB 분석 때만 불러옴",[]],
@@ -202,7 +202,7 @@ mssql:["SQL Server",other("sqlserver","mssql","SQLPVI_SQLSERVER_URL","같은 PC�
 const REVIEW = [
 ["ok","모듈 순환 참조 없음","import가 한 방향으로만 이어집니다. models.py는 다른 모듈을 불러오지 않습니다.",["cli","analyze","parser","models"]],
 ["ok","DB 드라이버의 지연 로딩","드라이버는 DB 분석 때만 불러옵니다. 파일 분석은 드라이버 없이 동작합니다.",["postgres","mariadb","sqlserver","psycopg","pymysql","pymssql"]],
-["","analyze.py에 몰린 코드","648줄로 전체 파이썬 코드의 약 20%입니다. 이름 해석·흐름 구성·보고서 조립이 한 파일에 있습니다.",["analyze"]],
+["","analyze.py에 몰린 코드","648줄로 전체 파이썬 코드의 약 19%입니다. 이름 해석·흐름 구성·보고서 조립이 한 파일에 있습니다.",["analyze"]],
 ["","metadata.py의 위치","PostgreSQL 전용이지만 db 폴더 바깥에 있습니다. 모듈 순환은 아니지만 폴더 단위로는 서로 참조합니다.",["postgres","metadata","safety"]],
 ["","PostgreSQL 수집의 부수 효과","실행 계획을 돌려주면서 전달받은 Report도 직접 바꿉니다. 다른 두 DB와 방식이 다릅니다.",["database","postgres","metadata","models"]],
 ["","오류 형식의 위치","DatabaseError가 안전 검사 모듈에 있어 오류만 필요한 모듈도 safety.py에 의존합니다.",["safety","database","metadata"]],

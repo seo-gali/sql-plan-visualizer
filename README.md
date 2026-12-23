@@ -12,6 +12,7 @@ SQL 파일의 JOIN 관계와 DB 실행 계획을 HTML 한 장으로 보여 주�
 ## 확인할 수 있는 내용
 
 - **테이블 관계도:** 쿼리 전체의 테이블 연결을 그림 한 장으로 표시. 테이블 선택 시 연결된 테이블과 JOIN 조건·필터·컬럼 표시.
+- **계산 순서·확인할 점:** 에이전트로 분석할 때 쿼리의 계산 과정과 주의할 점을 개요에 표시.
 - **SQL Flow:** 결과가 만들어지는 과정을 번호와 쉬운 말로 설명.
 - **참조:** Column이 가리키는 Table. 근거가 부족한 참조는 `AMBIGUOUS`·`UNRESOLVED`로 표시.
 - **실행 계획:** DB가 선택한 JOIN 연산·접근 방식·인덱스. `--database` 지정 시에만 조회.
@@ -19,12 +20,25 @@ SQL 파일의 JOIN 관계와 DB 실행 계획을 HTML 한 장으로 보여 주�
 
 기본 분석의 DB 접속 없음. 입력 SQL·인덱스·스키마의 자동 변경 없음.
 
-## 빠른 시작
+## 설치
 
-준비: Python 3.13.15, [uv](https://docs.astral.sh/uv/). 실행 위치: 저장소 루트의 PowerShell.
+준비: Git, Python 3.13.15, [uv](https://docs.astral.sh/uv/), Claude Code 또는 Codex. PowerShell에서 한 번만 실행.
 
 ```powershell
+git clone https://github.com/seo-gali/sql-plan-visualizer.git
+cd sql-plan-visualizer
 uv --cache-dir .uv-cache sync --locked --no-dev
+claude
+```
+
+마지막 줄은 Claude Code 실행. 열린 대화창에 `/sqlpvi delivery-bottleneck` 입력 시 위 예시와 같은 리포트 생성.
+Codex 사용 시 마지막 줄은 `codex`, 요청은 `$sqlpvi delivery-bottleneck`. 에이전트 없이 사용할 때는 마지막 줄 생략.
+
+## 빠른 시작
+
+에이전트 없이 명령으로 분석하는 방법. 실행 위치: 저장소 루트의 PowerShell.
+
+```powershell
 uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/shop-sales.sql --output artifacts/shop-sales.html
 Invoke-Item artifacts/shop-sales.html
 ```
@@ -49,11 +63,9 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi serve
 
 ### AI 에이전트로 사용
 
-쿼리를 주면 위 예시와 같은 HTML 리포트를 만들어 브라우저로 열어 주는 방식. 스킬은 저장소에 포함되어 별도 등록 없음.
-
-1. 저장소 받기: `git clone https://github.com/seo-gali/sql-plan-visualizer.git`
-2. 받은 폴더에서 [빠른 시작](#빠른-시작)의 첫 명령으로 설치.
-3. 같은 폴더에서 Claude Code나 Codex를 열고 요청. 파일 이름 일부 또는 쿼리만으로 충분하며, 결과 위치는 `artifacts/`.
+쿼리를 주면 HTML 리포트를 만들어 브라우저로 열어 주는 방식. 스킬은 저장소에 포함되어 별도 등록 없음.
+사용 위치: 이 저장소 폴더에서 연 Claude Code나 Codex. 파일 이름 일부 또는 쿼리만으로 충분하며, 결과 위치는 `artifacts/`.
+파일을 열기 전에 에이전트가 실행 허락을 물을 수 있음.
 
 | 에이전트 | 파일 이름으로 요청 | 쿼리를 붙여 넣어 요청 |
 | --- | --- | --- |

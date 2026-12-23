@@ -23,6 +23,7 @@ flowchart TD
 | --- | --- |
 | 테이블 관계도 | 쿼리에 FROM 항목 존재 |
 | 헤더·Overview·SQL Flow | 기본 표시 |
+| 개요의 계산 순서·확인할 점 | `--notes` 파일 지정. 제목만 표시, 눌러서 펼침. 작성 주체가 SQLPVI가 아님을 함께 표시 |
 | Source·References·AST | 제목만 표시. 눌러서 펼침 |
 | Execution Plan | DB 실행 계획 확보 |
 | Database Metadata | Catalog 근거 확보 |
@@ -45,7 +46,7 @@ SQL Flow의 표현: 단계 번호·쉬운 설명·해당 SQL 조각. 테이블 �
 | --- | --- |
 | 쿼리 입력 (`sqlpvi serve`) | Ctrl + Enter 또는 버튼으로 분석. 결과가 있으면 개요로 이동 |
 | Language 선택 | 한국어·English 전환과 문서 lang 갱신 |
-| SQL 토큰 Hover·키보드 Focus | 동일 Source Range의 참조·AST·Flow 강조 |
+| SQL 원문의 Hover·키보드 Focus | 펼쳐진 참조·AST에서 같은 부분을 함께 강조. 모두 접혀 있으면 강조 없음. 참조·AST·SQL Flow의 Hover는 강조 없음 |
 | 테이블 선택 (Click·Enter) | 연결된 테이블 강조, 옆 칸에 JOIN 조건·필터·컬럼 표시. 다시 선택하거나 Esc로 해제 |
 | 관계도의 큰 상자 선택 | 해당 CTE·서브쿼리의 테이블과 쓰이는 곳 표시 |
 | 상단 탭 | 해당 영역으로 이동. 접힌 영역은 펼침 |

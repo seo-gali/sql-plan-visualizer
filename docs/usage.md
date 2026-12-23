@@ -47,6 +47,9 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --ou
 
 `--no-sync`의 전제: [설치](install.md) 절차로 필요한 패키지를 준비한 기존 환경.
 
+설명 추가: `--notes 설명.json` 지정 시 개요에 요약·계산 순서·확인할 점 표시. HTML 전용. 에이전트 사용 시 자동 작성.
+파일 형식의 예: [delivery-bottleneck.notes.json](examples/delivery-bottleneck.notes.json). 백틱으로 감싼 부분은 코드로 표시.
+
 ## Step 3. HTML 리포트 열기
 
 PowerShell의 열기 명령:
