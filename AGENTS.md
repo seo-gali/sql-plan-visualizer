@@ -122,3 +122,41 @@ PR Merge·main 갱신 제외.
 
 해시 일치의 의미: 기록한 기준과 파일 내용의 동일성 확인.
 출처 신뢰성·내용 안전성 검토와 실행·의존성 변경의 승인 경계 유지.
+
+## 6. 반복 검증과 문서 게시 확인
+
+```mermaid
+flowchart LR
+    Edit["변경 범위 확인"] --> Check["로컬 검증"]
+    Check --> Evidence["결과와 로그 확인"]
+    Evidence --> Git["승인된 커밋·푸시"]
+    Git --> Pages["공개 문서 대조"]
+```
+
+저장소 루트의 PowerShell에서 실행. 변경 범위에 해당하는 명령 선택.
+
+| 확인 대상 | 실행 명령 | 통과 기준 |
+| --- | --- | --- |
+| 문서 | `.\.venv\Scripts\python.exe -I -S -B scripts/verify.py Docs` | 첫 화면·사용 안내·보안 문서의 탭·링크·390px와 1366px 화면 확인 |
+| 분석·리포트 | `.\.venv\Scripts\python.exe -I -S -B scripts/verify.py Report` | 예제 JOIN의 CLI 분석·HTML 생성·SQL 원문·흐름 표시 확인 |
+| 패키지 | `.\.venv\Scripts\python.exe -I -S -B scripts/verify.py Integrity` | 오프라인 Lock 검사와 설치 파일 SHA-256 대조 |
+| DB 연동 | `.\.venv\Scripts\python.exe -I -S -B scripts/verify.py Database --dbms postgres` | 로컬 시험 DB 포트·예상 실행 계획·브라우저 표시 확인 |
+| 게시 결과 | `.\.venv\Scripts\python.exe -I -S -B scripts/verify.py Published` | GitHub Pages의 HTML과 현재 커밋의 `docs/` 원본 SHA-256 일치 |
+
+### 실행 순서
+
+1. `git status --short`로 기존 변경과 작업 대상 확인. 수정 후 해당 검증 실행.
+2. 코드 변경은 CLI에서 브라우저까지 종단 간 확인. 유닛 테스트 신규 작성 금지.
+3. 결과의 `result.json`과 실패 로그 확인. 실패 수정 후 같은 명령 재실행.
+4. 게시 승인 범위의 변경을 검토한 뒤 커밋·푸시. Pages 반영 뒤 `Published` 실행.
+5. `Published` 실패 시 `published.json`에서 접속 오류·응답 불일치 확인. 특정 문서는 `--published-file usage.html`처럼 선택.
+
+### 준비와 기록
+
+- Python 3.13 사용. 화면 확인에는 Node.js 22 이상과 설치된 Chrome 또는 Edge 필요. 검증 스크립트 자체의 JS 패키지 의존성 없음. JS/TS 패키지 관리에는 pnpm 사용.
+- `Report`와 `Database`는 `uv`와 기존 `.venv` 사용. 실행 전 `Integrity`와 동일한 검사 수행. 외부 의존성 갱신 시 공식 배포물 확인과 검증 기록 갱신 선행.
+- 별도 외부 리소스는 `--manifest <JSON 경로>`로 전달. JSON 배열의 각 항목에 `path`(저장소 상대 경로), `source`(출처), `version`(버전 또는 취득 시각), `sha256`(기록한 기준값) 기입. 일치한 기록의 `result.json` 저장.
+- DB 검사의 대상은 Compose로 준비한 시험 DB. 선택한 DB의 `SQLPVI_TEST_POSTGRES_URL`, `SQLPVI_TEST_MARIADB_URL`, `SQLPVI_TEST_SQLSERVER_URL` 중 하나 설정. `--dbms`에 `postgres`, `mariadb`, `sqlserver` 선택. DB 준비는 README의 전체 DB 검사 절차 사용.
+- 실행별 결과 저장 위치는 `artifacts/verification/`. 접근 제한 시 `--output-root <쓰기 가능한 폴더>` 지정. `result.json`의 `passed`와 종료 코드 0 확인. 검증 로그와 HTML 보관. 임시 브라우저 프로필과 캐시는 실행 종료 시 정리.
+- DB 접속값의 결과 기록 금지. 브라우저·DB·공개 사이트 접속 실패 시 해당 검사 미통과로 기록.
+- 잠금 파일·외부 리소스 확인, CLI 실행, 브라우저 실행, 게시 파일 조회는 스크립트 담당. 설치, DB 준비, 변경 승인, 커밋·푸시는 별도 절차.
