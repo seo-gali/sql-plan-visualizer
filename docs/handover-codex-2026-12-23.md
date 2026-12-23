@@ -11,7 +11,7 @@
    - 결함 수정과 문서(`9dd448b`): `src/sqlpvi/` 아래 9개 파일, `README.md`, `SECURITY.md`, `.project/plan.md`, `docs/README.md`, 이 문서
    - PostgreSQL 권한 검사와 통계 표시(`27386ba`, `cc790fa`): 5절
    - 테이블 관계도, 입력 화면, 화면 개편, 설명 기능(`6476048`, `503d0ab`, `d78655c`, `13a1649`, `878366b`): 4절
-   - 커밋하지 않은 파일: `sqlpvi-with-comparison.zip`과 `sqlpvi-with-comparison/`. 사용자가 넣어 둔 예제 SQL이다. 삭제하거나 커밋하지 않는다.
+   - 커밋하지 않은 파일: `sqlpvi-with-comparison/`. 사용자가 넣어 둔 예제 SQL이다. 삭제하거나 커밋하지 않는다.
      이 중 물류 쿼리 하나만 사용자 확인을 받아 `fixtures/sql/delivery-bottleneck.sql`로 공개했다.
 2. **`.venv`는 현재 저장소 경로로 재설치했다.** `uv run --no-sync sqlpvi`가 바로 동작한다. 절차는 2절에 있다.
 3. **PostgreSQL 기본 서버 거부와 `verify.py Database` 실패는 해결했다.** 내용은 5절의 1번과 2번에 있다.
@@ -142,9 +142,12 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 | `ruff check src` | 2026-12-23, `878366b`의 코드 | 통과 |
 | `verify.py Report --manifest docs/font-integrity.json` | 2026-12-23, `878366b`의 코드 | 통과 |
 | `verify.py Docs`, `verify.py Published` | 2026-12-23, 커밋 `029759a` | 통과 |
+| `verify.py Database` (`postgres`, `mariadb`, `sqlserver`) | 2026-12-24, 커밋 `2bdfaa0` | 세 DB 모두 통과. 실행 계획이 있는 새 화면의 브라우저 검사 포함 |
+| 통합 테스트(세 DB) | 2026-12-24, 커밋 `2bdfaa0` | 52 passed. Skip 없음 |
+| 회귀 테스트(DB 제외), `verify.py Integrity` | 2026-12-24, 커밋 `2bdfaa0` | 270 passed, 통과 |
 | Claude Code의 `/sqlpvi` 요청 | 2026-12-23 | 파일 이름 요청 2건에서 리포트와 설명 생성. 브라우저 열기는 5절 10번 |
 
-실행하지 않은 검사: DB 통합 테스트와 `verify.py Database`, DB 실행 계획이 있는 리포트의 새 화면, 바뀐 Skill의 Codex 실행, 쿼리를 붙여 넣는 에이전트 요청.
+실행하지 않은 검사: 새 PC에서의 전체 설치, 바뀐 Skill의 Codex 실행, 쿼리를 붙여 넣는 에이전트 요청.
 
 ### 화면 개편 이전
 
@@ -177,5 +180,4 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 ## 7. 권장 순서
 
 1. 새 작업 전에 2절의 회귀 테스트로 환경을 확인한다.
-2. 시험 DB를 켜고 통합 테스트와 `verify.py Database`를 새 화면에서 다시 실행한다.
-3. 5절의 7번과 8번을 개선할지는 사용자에게 확인한다.
+2. 5절의 7번과 8번을 개선할지는 사용자에게 확인한다.
