@@ -1,8 +1,11 @@
 "use strict";
 const linked = [...document.querySelectorAll("[data-range]")];
 function highlight(target) {
-  const range = target instanceof Element ? target.closest("[data-range]")?.dataset.range : null;
-  for (const node of linked) node.classList.toggle("active", Boolean(range) && node.dataset.range === range);
+  const range = target instanceof Element ? target.closest(".token")?.dataset.range : null;
+  const same = range ? linked.filter(node => node.dataset.range === range && node.checkVisibility()) : [];
+  const found = same.some(node => !node.matches(".token"));
+  // Without a match outside the SQL source, a highlight would tell nothing.
+  for (const node of linked) node.classList.toggle("active", found && same.includes(node));
 }
 document.addEventListener("mouseover", event => highlight(event.target));
 document.addEventListener("focusin", event => highlight(event.target));
@@ -98,6 +101,9 @@ const korean = {
   "LEFT, RIGHT, or FULL JOIN (rows without a match stay)": "LEFT · RIGHT · FULL JOIN (짝이 없는 행도 유지)",
   "A CTE or subquery used elsewhere": "CTE · 서브쿼리의 결과가 쓰이는 곳",
   "Used in": "쓰이는 곳",
+  "How it is calculated": "계산 순서",
+  "Points to check": "확인할 점",
+  "The summary, calculation steps, and points to check were written by an AI agent or a person, not found by SQLPVI.": "요약, 계산 순서, 확인할 점은 AI 에이전트나 사람이 작성한 내용이며, SQLPVI의 분석 결과와는 별개입니다.",
   "Make a value used below": "아래에서 쓸 값 만들기",
   "Tables inside": "안에 있는 테이블",
   "Reads a value of the outer query": "바깥 쿼리의 값을 참조",
@@ -116,7 +122,7 @@ const korean = {
   "Steps": "처리 단계",
   "What this analysis does not check": "이 분석으로 확인할 수 없는 것",
   "AST": "AST · 구문 트리",
-  "The query split into its grammar parts, as the parser read it. Useful for checking how the SQL was interpreted; not needed to understand the result.": "SQL을 문법 조각(컬럼, 조건, 함수 등)으로 나눈 구조입니다. 분석기가 쿼리를 의도대로 읽었는지 확인할 때 사용하며, 쿼리를 이해하는 데 꼭 필요하지는 않습니다.",
+  "The SQL split into grammar units such as SELECT, columns, and conditions. If the map or SQL Flow looks wrong, check here whether SQLPVI misread the SQL.": "SQL을 SELECT, 컬럼, 조건 같은 문법 단위로 나눈 구조입니다. 관계도나 SQL Flow가 이상해 보이면, SQLPVI가 SQL을 잘못 읽었는지 여기에서 확인해 주세요.",
   "Table": "테이블",
   "Function": "함수",
   "Conditions not tied to one table or pair:": "특정 테이블에 연결하지 않은 조건:",
@@ -170,7 +176,6 @@ const korean = {
   "SQL Flow describes SQL structure, not the DBMS execution order.": "SQL Flow는 SQL 구조를 나타냅니다. 실제 DBMS 실행 순서는 실행 계획에서 확인합니다.",
   "Source mapping covers parser-provided token ranges only.": "원문 연결은 파서가 제공한 토큰 위치에만 적용됩니다.",
   "The query contains a data-modifying CTE. Running it changes data; its own target table and columns are not listed as references.": "데이터를 변경하는 CTE가 포함된 쿼리입니다. 실행하면 데이터가 바뀝니다. 이 CTE의 대상 테이블과 컬럼은 참조 목록에 없습니다.",
-  "Hover or focus a token to highlight its references and tree nodes.": "토큰에 마우스를 올리거나 키보드로 이동하면 연결된 참조와 트리 노드가 강조됩니다.",
   "Source binding status; database object existence is not checked in static mode.": "SQL 원문에서의 연결 상태입니다. 정적 분석만으로 DB 객체의 존재를 확인하지 않습니다.",
   "No explicit table or column references.": "명시적인 테이블 또는 컬럼 참조가 없습니다.",
   "SQL structure · STATIC · This is not a database execution plan.": "SQL 구조 · STATIC · DB 실행 계획과 구분해 표시합니다.",

@@ -1,5 +1,6 @@
 """Render only the report contract; no SQLGlot or vendor plan objects."""
 
+import json
 from base64 import b64encode
 from dataclasses import dataclass
 from functools import cache
@@ -12,6 +13,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from sqlpvi.diagram import Card, Diagram, Edge, build_diagram
 from sqlpvi.flow_steps import build_steps
 from sqlpvi.models import AstNode, Report, SourceRange
+from sqlpvi.parser import AnalysisError
 
 
 def _ast_ranges(node: AstNode):
@@ -34,6 +36,34 @@ class Editor:
     error: str = ""
     # Line, character, and text of the first syntax error.
     place: tuple[int, int, str] | None = None
+
+
+@dataclass
+class Notes:
+    """What a person or an agent wrote about the query; not found by SQLPVI."""
+
+    summary: str
+    steps: list[tuple[str, str]]
+    checks: list[tuple[str, str]]
+
+
+def read_notes(text: str) -> Notes:
+    try:
+        data = json.loads(text)
+        lists = [
+            [(item["title"], item["text"]) for item in data.get(key, [])]
+            for key in ("steps", "checks")
+        ]
+        summary = data.get("summary", "")
+        texts = [summary, *(text for pairs in lists for pair in pairs for text in pair)]
+        if not all(isinstance(text, str) for text in texts):
+            raise TypeError
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise AnalysisError(
+            "NOTES_ERROR: notes must be JSON with summary, steps, and checks;"
+            " each step and check has a title and a text"
+        ) from exc
+    return Notes(summary, *lists)
 
 
 @cache
@@ -73,11 +103,13 @@ def _links_of(diagram: Diagram, card: Card) -> list[Edge]:
     ]
 
 
-def render_html(report: Report) -> str:
-    return render_page(report)
+def render_html(report: Report, notes: Notes | None = None) -> str:
+    return render_page(report, notes=notes)
 
 
-def render_page(report: Report | None, editor: Editor | None = None) -> str:
+def render_page(
+    report: Report | None, editor: Editor | None = None, notes: Notes | None = None
+) -> str:
     diagram = build_diagram(report) if report else None
     chunks = _source_chunks(report) if report else []
     environment = Environment(
@@ -99,6 +131,7 @@ def render_page(report: Report | None, editor: Editor | None = None) -> str:
         title=PureWindowsPath(report.filename).name if report else "",
         groups=build_steps(report) if report else [],
         editor=editor,
+        notes=notes,
         key=range_key,
         kinds={
             "TABLE": "Table",

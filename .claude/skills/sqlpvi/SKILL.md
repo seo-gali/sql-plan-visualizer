@@ -26,6 +26,23 @@ If uv sync fails with the documented Windows access error, use the already
 installed, verified environment with `uv run --no-sync sqlpvi ...` and disclose it.
 
 Check the process exit code and read the produced result before reporting success.
+Then add your explanation to the report. Read the SQL (and a schema file next to
+it, if any), write `<output-name>.notes.json` beside the HTML in the user's
+language, and run the same command again with `--notes "path/to/that.json"`:
+
+```json
+{
+  "summary": "One sentence: what the query answers.",
+  "steps": [{"title": "`cte_name`", "text": "What this part calculates."}],
+  "checks": [{"title": "Short finding", "text": "Why it matters and what to change."}]
+}
+```
+
+Follow the order of calculation in `steps`. Put in `checks` only what the SQL or
+the schema supports, most important first; leave it empty if there is nothing.
+Backticks mark code; other Markdown is not rendered. Give the same content in
+the reply only as a short summary.
+
 Then open the HTML in the user's default browser (Windows: `Invoke-Item`,
 macOS: `open`, Linux: `xdg-open`). For several reports, open only the first and
 list the rest. If it cannot be opened, say so and give the path.

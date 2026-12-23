@@ -41,6 +41,10 @@
     <ul class="metrics"><li><strong>{{ tables|length }}</strong> <span data-i18n>Tables</span></li>{% if diagram %}<li><strong>{{ diagram.zones|map(attribute='block')|selectattr('kind', 'equalto', 'CTE')|list|length }}</strong> <span>CTE</span></li><li><strong>{{ diagram.zones|map(attribute='block')|selectattr('kind', 'equalto', 'SUBQUERY')|list|length }}</strong> <span data-i18n>Subqueries</span></li>{% endif %}<li><strong>{{ groups|map(attribute='steps')|map('length')|sum }}</strong> <span data-i18n>Steps</span></li></ul>
     {% if tables %}<p class="names">{% for name in tables %}<code>{{ name }}</code>{% endfor %}</p>{% endif %}
     {% if report.warnings|length > 3 %}<ul class="notes">{% for warning in report.warnings[3:] %}<li data-i18n>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+    {% macro prose(text) %}{% for part in text.split('`') %}{% if loop.index is even %}<code>{{ part }}</code>{% else %}{{ part }}{% endif %}{% endfor %}{% endmacro %}
+    {% if notes %}{% if notes.summary %}<p class="summary">{{ prose(notes.summary) }}</p>{% endif %}<p class="hint" data-i18n>The summary, calculation steps, and points to check were written by an AI agent or a person, not found by SQLPVI.</p>
+    {% for title, items in [('How it is calculated', notes.steps), ('Points to check', notes.checks)] if items %}<details class="small"><summary><span data-i18n>{{ title }}</span> <span class="count">{{ items|length }}</span></summary><ol class="told">{% for name, text in items %}<li><strong>{{ prose(name) }}</strong><p>{{ prose(text) }}</p></li>{% endfor %}</ol></details>
+    {% endfor %}{% endif %}
     <details class="small"><summary data-i18n>What this analysis does not check</summary><ul class="notes">{% for warning in report.warnings[:3] %}<li data-i18n>{{ warning }}</li>{% endfor %}</ul></details>
   </section>
   {% macro say(text, name, tag='span', attrs='') %}<{{ tag }} {{ attrs|safe }} data-i18n="{{ text }}" data-args="{{ [name]|tojson|forceescape }}">{{ text.replace('{0}', name|string) }}</{{ tag }}>{% endmacro %}
@@ -83,7 +87,7 @@
     {% for group in groups %}{% set block = group.block %}<details class="fold flow-group {{ block.kind|lower if block else 'combine' }}"{% if not block or block.kind == 'MAIN' %} open{% endif %}>
       <summary><h3>{% if not block and group.steps[0].node.operation in ('Union', 'Intersect', 'Except') %}<span data-i18n>Combine results</span>{% elif not block and not group.steps[-1].final %}<span data-i18n>Make a value used below</span>{% elif not block or (block.kind == 'MAIN' and not block.part) %}<span data-i18n>Make the final result</span>{% elif block.kind == 'MAIN' %}<span data-i18n>Main query</span>{% elif block.kind == 'CTE' %}{{ say('Make {0} (CTE)', block.name) }}{% elif block.name %}{{ say('Make {0} (subquery)', block.name) }}{% else %}{{ say('Look in {0} (subquery)', group.tables) }} <code>{{ block.clause }}</code>{% endif %}{% if block and block.part %} {{ block.part }}{% endif %}</h3> {{ say('{0} steps', group.steps|length, attrs='class="count"') }}</summary>
       {% if group.compares_outer %}<p class="hint" data-i18n>Compared with each row of the outer query.</p>{% endif %}
-      <ol class="flow-nodes">{% for step in group.steps %}{% set node = step.node %}<li id="{{ node.id }}" class="linked flow-node" data-range="{{ key(node.source) }}" tabindex="0">
+      <ol class="flow-nodes">{% for step in group.steps %}{% set node = step.node %}<li id="{{ node.id }}" class="flow-node">
         <span class="flow-number">{{ step.number }}</span>
         <div class="flow-what">{% for id in step.merged %}<i id="{{ id }}"></i>{% endfor %}<strong data-i18n>{% if node.operation == 'CTE' %}CTE result{% elif node.operation == 'Subquery' %}Subquery result{% else %}{{ node.operation }}{% endif %}</strong>{% for text, name in step.notes %}{{ say(text, name) }}{% endfor %}{% if step.text %}{{ say(step.text, step.name) }}{% endif %}</div>
         <div class="flow-detail"><code>{{ node.detail }}</code>{% if step.inputs %}<small><span data-i18n>Continues from step</span> {{ step.inputs|join(', ') }}</small>{% endif %}{% if step.final %}<small class="flow-final" data-i18n>Final result</small>{% endif %}</div>
@@ -93,7 +97,6 @@
   </section>
   <section aria-labelledby="source-title">
     <details class="fold"><summary><h2 id="source-title" data-i18n>SQL Source</h2></summary>
-    <p class="hint" data-i18n>Hover or focus a token to highlight its references and tree nodes.</p>
     <pre id="sql-source" tabindex="0"><code>{% for text, range in chunks %}{% if range %}<span id="{{ range }}" class="linked token" data-range="{{ range }}" tabindex="0">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}</code></pre>
     </details>
   </section>
@@ -114,7 +117,7 @@
   </section>
     <section aria-labelledby="ast-title">
     <details class="fold"><summary><h2 id="ast-title" data-i18n>AST</h2></summary>
-      <p class="hint" data-i18n>The query split into its grammar parts, as the parser read it. Useful for checking how the SQL was interpreted; not needed to understand the result.</p>
+      <p class="hint" data-i18n>The SQL split into grammar units such as SELECT, columns, and conditions. If the map or SQL Flow looks wrong, check here whether SQLPVI misread the SQL.</p>
       {% macro tree(node) %}
         <li>{% if node.children %}<details{% if node.id == report.ast.id %} open{% endif %}><summary class="linked" data-range="{{ key(node.source) }}"><strong>{{ node.kind }}</strong> <code>{{ node.label }}</code></summary><ul>{% for child in node.children %}{{ tree(child) }}{% endfor %}</ul></details>
         {% else %}<span class="linked ast-leaf" data-range="{{ key(node.source) }}" tabindex="0"><strong>{{ node.kind }}</strong> <code>{{ node.label }}</code></span>{% endif %}</li>

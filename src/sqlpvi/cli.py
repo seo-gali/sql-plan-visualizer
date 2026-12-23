@@ -13,7 +13,7 @@ from sqlpvi.analyze import analyze
 from sqlpvi.database import VENDOR_DIALECTS, DatabaseError, collect_database
 from sqlpvi.parser import AnalysisError
 from sqlpvi.recommend import recommend
-from sqlpvi.render import render_html
+from sqlpvi.render import read_notes, render_html
 from sqlpvi.server import serve
 
 MAX_SQL_BYTES = 1024 * 1024
@@ -43,6 +43,11 @@ def main() -> int:
     command.add_argument("--output", type=Path)
     command.add_argument("--format", choices=("html", "json"), default="html")
     command.add_argument(
+        "--notes",
+        type=Path,
+        help="JSON file with an explanation to show in the HTML overview",
+    )
+    command.add_argument(
         "--watch",
         action="store_true",
         help="Rebuild static HTML when the SQL file changes",
@@ -71,6 +76,8 @@ def main() -> int:
         parser.error(
             "--watch supports static HTML only; omit --database and --format json"
         )
+    if args.notes and (args.watch or args.format != "html"):
+        parser.error("--notes supports HTML only; omit --watch and --format json")
     return _watch(args) if args.watch else _analyze_once(args)
 
 
@@ -101,6 +108,11 @@ def _watch(args: argparse.Namespace) -> int:
 def _analyze_once(args: argparse.Namespace) -> int:
     try:
         output = args.output
+        notes = (
+            read_notes(_read_sql_bytes(args.notes).decode("utf-8-sig"))
+            if args.notes
+            else None
+        )
         if args.format == "html" and output is None:
             output = args.file.with_suffix(".sqlpvi.html")
         if output and (
@@ -108,6 +120,8 @@ def _analyze_once(args: argparse.Namespace) -> int:
             or (output.exists() and output.samefile(args.file))
         ):
             raise AnalysisError("OUTPUT_ERROR: output must not overwrite the SQL input")
+        if output and args.notes and output.resolve() == args.notes.resolve():
+            raise AnalysisError("OUTPUT_ERROR: output must not overwrite the notes")
         sql = (
             _read_sql_bytes(args.file)
             .decode("utf-8-sig")
@@ -128,7 +142,7 @@ def _analyze_once(args: argparse.Namespace) -> int:
             report.plan = collect_database(report, args.vendor, args.runtime)
         report.recommendations = recommend(report)
         result = (
-            render_html(report)
+            render_html(report, notes)
             if args.format == "html"
             else json.dumps(
                 asdict(report),
