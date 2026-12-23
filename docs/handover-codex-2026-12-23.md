@@ -1,15 +1,18 @@
 # Codex 인수인계 (2026-12-23)
 
-분석 엔진의 결함 14건을 수정해 `master`에 커밋했다.
+분석 엔진의 결함 14건을 수정하고, 리포트 화면을 개편하고, 쿼리 입력 화면과 설명 기능을 추가해 `master`에 커밋했다.
 이 문서는 이어서 작업할 Codex가 알아야 할 현재 상태, 환경 변수, 검증 결과, 남은 문제를 적는다.
 작업 규칙은 [AGENTS.md](../AGENTS.md), 기능 계약은 [작업 계약](../.project/plan.md)을 따른다.
 
 ## 1. 먼저 알아야 할 것
 
-1. **변경은 `99fae67` 다음의 커밋 두 개로 나뉘어 있다.**
-   - 검증 절차: `AGENTS.md`의 6절, `scripts/` 추가, `CLAUDE.md` 삭제. 사용자가 작업하던 변경이다.
-   - 결함 수정과 문서: `src/sqlpvi/` 아래 9개 파일, `README.md`, `SECURITY.md`, `.project/plan.md`, `docs/README.md`, 이 문서
-   - 커밋하지 않은 파일: `sqlpvi-with-comparison.zip` (예제 SQL 묶음). 출처를 확인하지 못해 제외했다.
+1. **변경은 `99fae67` 다음의 커밋에 있다.** 전체 목록은 `git log --oneline 99fae67..`로 확인한다.
+   - 검증 절차(`e4dc1a1`): `AGENTS.md`의 6절, `scripts/` 추가, `CLAUDE.md` 삭제. 사용자가 작업하던 변경이다.
+   - 결함 수정과 문서(`9dd448b`): `src/sqlpvi/` 아래 9개 파일, `README.md`, `SECURITY.md`, `.project/plan.md`, `docs/README.md`, 이 문서
+   - PostgreSQL 권한 검사와 통계 표시(`27386ba`, `cc790fa`): 5절
+   - 테이블 관계도, 입력 화면, 화면 개편, 설명 기능(`6476048`, `503d0ab`, `d78655c`, `13a1649`, `878366b`): 4절
+   - 커밋하지 않은 파일: `sqlpvi-with-comparison.zip`과 `sqlpvi-with-comparison/`. 사용자가 넣어 둔 예제 SQL이다. 삭제하거나 커밋하지 않는다.
+     이 중 물류 쿼리 하나만 사용자 확인을 받아 `fixtures/sql/delivery-bottleneck.sql`로 공개했다.
 2. **`.venv`는 현재 저장소 경로로 재설치했다.** `uv run --no-sync sqlpvi`가 바로 동작한다. 절차는 2절에 있다.
 3. **PostgreSQL 기본 서버 거부와 `verify.py Database` 실패는 해결했다.** 내용은 5절의 1번과 2번에 있다.
 4. **문서를 주제별로 나눴다.** README는 소개와 빠른 시작만 담고, 상세 내용은 [문서 맵](README.md)의 각 문서에 있다.
@@ -22,8 +25,11 @@
 
 ```powershell
 uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --output artifacts/join.html
+uv --cache-dir .uv-cache run --no-sync sqlpvi serve
 uv --cache-dir .uv-cache run --no-sync python -m pytest tests -m 'not integration' -q --basetemp artifacts/pytest-core -p no:cacheprovider --tb=short
 ```
+
+에이전트에서는 `$sqlpvi delivery-bottleneck`(Codex) 또는 `/sqlpvi delivery-bottleneck`(Claude Code)처럼 요청한다.
 
 테스트는 `python -m pytest`로 실행한다. `pytest` 실행 파일은 저장소 루트를 불러올 경로에 넣지 않아 `tests/test_security.py`가 `tools`를 찾지 못한다.
 
@@ -66,6 +72,8 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 
 ## 4. 이번에 바꾼 것
 
+### 분석 엔진의 결함 14건
+
 | # | 고친 결함 | 주요 위치 |
 | --- | --- | --- |
 | 1 | 파생 테이블·`LATERAL`·`APPLY`가 있는 JOIN의 연결 순서가 뒤바뀜 | `analyze.py` |
@@ -90,6 +98,22 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 - **`parse_sql`은 식별자의 대소문자를 바꾸지 않는다.** 이름 대조가 필요한 곳에서만 `fold_names`를 쓴다.
 - **JSON이 달라졌다.** `scopes`가 추가됐고, `source.column`은 토큰의 시작 열이며, 파이프로 나가는 JSON은 ASCII 밖 문자를 `\u`로 표기한다.
 
+### 화면과 기능
+
+| 추가하거나 바꾼 것 | 주요 위치 |
+| --- | --- |
+| 쿼리 전체를 그림 하나로 보여 주는 테이블 관계도와 연결 조건 패널 | `table_map.py`, `diagram.py` |
+| 결과가 만들어지는 단계를 문장으로 설명하는 SQL Flow | `flow_steps.py` |
+| 쿼리를 붙여 넣는 입력 화면 `sqlpvi serve` | `server.py`, `cli.py` |
+| 개요에 계산 순서와 확인할 점을 넣는 `analyze --notes` | `render.py`, `cli.py` |
+| 개요를 맨 위에 두고 원문·참조·AST를 접는 구성, Pretendard 글꼴 | `templates/report.html`, `assets/` |
+| 파일 이름 일부나 붙여 넣은 쿼리로 요청하는 Skill | `.claude/skills/sqlpvi`, `.agents/skills/sqlpvi` |
+
+- **두 Skill 파일의 내용은 같아야 한다.** 하나를 고치면 다른 하나도 고친다.
+- **`--notes`는 HTML 전용이다.** `--watch`와 `--format json`에는 쓸 수 없다. 형식 예는 `docs/examples/delivery-bottleneck.notes.json`에 있다.
+- **리포트의 CSP는 인라인 `style` 속성을 막는다.** 그림의 크기는 `report.js`에서 지정한다.
+- **화면을 바꾸면 공개 예시도 다시 만든다.** 명령은 [문서 게시](development.md#문서-게시)에 있다.
+
 ## 5. 해결한 문제와 남은 문제
 
 1. **해결: PostgreSQL 권한 검사가 기본 서버의 모든 계정을 거부하던 문제.**
@@ -103,8 +127,27 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 5. **해결: 통계가 없는 Table의 행 수.** `-1` 대신 JSON은 `null`, 화면은 "통계 없음"으로 표시한다.
 6. **해결: `scripts/verify.py`의 Ruff 지적 3건.** 동작은 바뀌지 않는다.
 7. **남음(현재 동작 유지):** 파생 테이블·CTE·집합 연산의 `ORDER BY`에서 온 일부 이름은 `DATABASE`로 확정되지 않고 `STATIC`으로 남는다. 확인하지 못한 것을 확정하지 않는 동작이며 틀린 판정은 아니다.
+8. **남음:** `LATERAL` 서브쿼리에서 온 일부 Column이 `UNRESOLVED`로 표시된다.
+9. **남음:** 이 저장소의 라이선스가 정해지지 않았다. 외부 구성 요소의 라이선스는 [라이선스](licenses.md)에 정리했다. 저장소의 라이선스는 사용자가 정한다.
+10. **남음:** Skill이 리포트를 브라우저로 열 때 실행 허락이 필요할 수 있다. 허락을 받을 수 없는 비대화형 실행에서는 열리지 않았다.
 
 ## 6. 검증 결과
+
+### 화면 개편 이후
+
+| 검사 | 시점 | 결과 |
+| --- | --- | --- |
+| 회귀 테스트(DB 제외) | 2026-12-23, `878366b`의 코드 | 270 passed |
+| `ruff check src` | 2026-12-23, `878366b`의 코드 | 통과 |
+| `verify.py Report --manifest docs/font-integrity.json` | 2026-12-23, `878366b`의 코드 | 통과 |
+| `verify.py Docs`, `verify.py Published` | 2026-12-23, 커밋 `029759a` | 통과 |
+| Claude Code의 `/sqlpvi` 요청 | 2026-12-23 | 파일 이름 요청 2건에서 리포트와 설명 생성. 브라우저 열기는 5절 10번 |
+
+실행하지 않은 검사: DB 통합 테스트와 `verify.py Database`, DB 실행 계획이 있는 리포트의 새 화면, 바뀐 Skill의 Codex 실행, 쿼리를 붙여 넣는 에이전트 요청.
+
+### 화면 개편 이전
+
+이 표의 "최종 코드"는 결함 14건과 5절 1~6번을 고친 시점의 코드다.
 
 | 검사 | 시점 | 결과 |
 | --- | --- | --- |
@@ -133,4 +176,5 @@ uv --cache-dir .uv-cache pip install --python .venv --no-deps --no-index --find-
 ## 7. 권장 순서
 
 1. 새 작업 전에 2절의 회귀 테스트로 환경을 확인한다.
-2. 5절의 7번을 개선할지는 사용자에게 확인한다.
+2. 시험 DB를 켜고 통합 테스트와 `verify.py Database`를 새 화면에서 다시 실행한다.
+3. 5절의 7번과 8번을 개선할지, 저장소의 라이선스를 무엇으로 할지는 사용자에게 확인한다.

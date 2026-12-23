@@ -11,8 +11,8 @@ SQLPVI가 답하는 질문, 분석 흐름, 정적 분석의 판정 기준.
 ### SQL의 연결 관계 확인
 
 DB 접속 없이 JOIN의 Table·Alias·연결 조건과 Column 참조 분석.
-테이블 관계도에서 테이블·연결 조건·필터 확인. 테이블 선택 시 관련 연결과 SQL 원문 위치 강조.
-CTE·서브쿼리는 별도 묶음으로 표시. 바깥 쿼리를 참조하는 테이블은 점선 상자로 표시.
+테이블 관계도에서 테이블·연결 조건·필터 확인. 테이블 선택 시 옆 패널에 연결 조건 표시, 관련 연결과 SQL 원문 위치 강조.
+쿼리 전체를 그림 하나로 표시. CTE·서브쿼리는 별도 묶음으로 표시. 바깥 쿼리를 참조하는 테이블은 점선 상자로 표시.
 관계도의 대상: 쿼리에 적힌 테이블과 컬럼. 외래 키와 쿼리 밖 테이블 제외.
 확정 근거가 부족한 참조의 `AMBIGUOUS`·`UNRESOLVED` 유지.
 
@@ -42,7 +42,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    SQL["SQL 파일"] --> Static["정적 구조·참조 분석"]
+    SQL["SQL 파일 또는 입력 화면의 쿼리"] --> Static["정적 구조·참조 분석"]
     Static --> Mode{"DB 모드 지정"}
     Mode -->|"기본 모드"|Report["공통 Report 모델"]
     Mode -->|"--database"|Safety["허용 SQL·최소 권한·Timeout 검증"]
@@ -55,14 +55,18 @@ flowchart TD
 - 기본 동작: DB 접속 없는 정적 분석.
 - `PARSED`: Parser 처리 성공 표시. 실제 DB 실행 가능성 보증 제외.
 - SQL Flow: SQL 구조 표현. DBMS 실행 순서와의 구분.
-- HTML: 테이블 관계도·SQL Source·References·AST·SQL Flow·실행 계획 표시.
-- 화면 조작: 한/영 전환, Hover·키보드 Focus 연결, 작은 화면 지원.
+- HTML의 순서: 개요·테이블 관계도·SQL Flow·SQL 원문·참조·AST. DB 모드에서는 실행 계획 추가.
+- SQL Flow의 표시: 결과가 만들어지는 단계를 문장으로 설명. 연산 그래프의 세부 내용은 JSON에 유지.
+- 개요의 계산 순서·확인할 점: 에이전트나 사용자가 작성한 설명(`--notes`). 분석 엔진의 판정과 구분.
+- 입력 화면(`sqlpvi serve`): 같은 정적 분석 사용. DB 모드와 설명 표시 제외.
+- 화면 조작: 한/영 전환, 구역 접기, 작은 화면 지원. 참조·AST를 펼친 상태에서 SQL 원문의 토큰 선택 시 연결된 항목 강조.
 - 분석 대상: SQL 구조와 실행 근거. 일반 조회 결과 행 수집·반환 제외.
 
 ## 정적 분석·참조 보강
 
 2026-11-15 점검에서 발견한 문제의 [수정·검증 기록](audit-fixes-2026-11-16.md).
 
+- 관계도의 한계: `LATERAL` 서브쿼리에서 온 일부 Column은 `UNRESOLVED`로 표시.
 - 윈도 함수: `Window` 노드 표시. 일반 `Aggregate`와의 구분.
 - 집합 연산: `UNION`·`INTERSECT`·`EXCEPT` 뒤 `Sort → Offset → Limit` 연결.
 - FROM·JOIN: SQL에 적힌 순서와 괄호 구조대로 연결. 서브쿼리·`LATERAL`·`APPLY`·`unnest` 포함.

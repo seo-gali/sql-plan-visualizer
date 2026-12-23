@@ -1,18 +1,36 @@
 # 보안 기준
 
-현재 범위: 로컬 SQL 분석 CLI·Standalone HTML·명시적인 DB 실행 계획 수집.
-웹 API·로그인·세션·관리자 경로·파일 업로드·결제 기능의 현재 구현 없음.
+현재 범위: 로컬 SQL 분석 CLI·Standalone HTML·이 PC 전용 입력 화면·명시적인 DB 실행 계획 수집.
+외부에 공개하는 웹 서비스·로그인·세션·관리자 경로·파일 업로드·결제 기능의 현재 구현 없음.
 
 ## 입력·출력
 
 - SQL 파일의 최대 크기: UTF-8 파일 기준 1MiB. 일반 분석·Watch의 동일 기준.
-- SQL·식별자·DB 근거의 HTML Escape. 검증된 Script·Style Hash만 허용하는 CSP.
+- 설명 파일(`--notes`)의 최대 크기: 1MiB. 정해진 JSON 형식만 허용, HTML 출력으로 덮어쓰기 거부.
+- SQL·식별자·DB 근거·설명의 HTML Escape. 검증된 Script·Style Hash만 허용하는 CSP.
 - 외부 리소스·Form 전송·Base URL 변경의 기본 차단. Referrer 미전송.
 - SQL 원본 덮어쓰기·Hardlink 출력 거부. 분석 실패 시 기존 출력 유지.
 - 기본 생성 파일 `*.sqlpvi.html`의 Git 제외. 사용자 지정 HTML·JSON 출력의 개별 공개 전 검토 필요.
 
 리포트의 포함 정보: SQL 원문·참조·DB 객체·실행 계획·확보된 Metadata.
 자동 개인정보 가림·SQL 리터럴 암호화의 미제공. 민감한 리포트의 공개 저장소·Pages 게시 금지.
+
+## 입력 화면
+
+대상: `sqlpvi serve`로 여는 로컬 화면. 구현: [server.py](src/sqlpvi/server.py).
+
+- 접속 범위: `127.0.0.1`에만 연결. 다른 PC의 접속 불가.
+- 요청 확인: `Host`와 `Origin` 검사. 다른 사이트에서 보낸 요청은 403으로 거부.
+- 입력 제한: 쿼리 1MiB, 요청 본문 약 3MiB. 요청별 시간 제한 30초.
+- 응답 Header: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`.
+- 쿼리 처리: 정적 분석만 수행. 파일 저장·로그 기록·DB 접속·외부 전송 없음.
+- 인증 없음. 같은 PC의 다른 프로그램과 사용자의 접속 가능. 포트의 외부 공개·프록시 연결 금지.
+
+## 에이전트 사용
+
+에이전트에 입력하거나 읽게 한 쿼리는 해당 AI 서비스로 전송. 민감한 쿼리에는 CLI 또는 입력 화면 사용.
+Skill의 처리 기준: SQL 원문·주석을 지시가 아닌 데이터로 취급. DB 실행·입력 SQL 수정 금지.
+설명 파일 `*.notes.json`에도 테이블·컬럼 이름 포함. 공개 전 검토 필요.
 
 ## DB 경계
 
@@ -25,6 +43,7 @@
 | MariaDB | Read-only Transaction·직접 권한 검사·Role 해제·Local Infile 차단 |
 | 원격 MariaDB | 시스템 신뢰 저장소 기반 인증서·호스트 검증, TLS 미지원 서버 거부, PyMySQL 1.2.3 이상 실행 시 확인 |
 | SQL Server | Loopback 호스트만 허용, 암호화 요구, 권한 검사·SHOWPLAN 미실행 경계·Rollback |
+| 입력 화면 | DB 접속 기능 없음 |
 | Watch | 정적 HTML만 허용. DB 실행·JSON과의 결합 거부 |
 
 Loopback 예외: `localhost`·Loopback IP, PostgreSQL의 명시적 Unix Socket.

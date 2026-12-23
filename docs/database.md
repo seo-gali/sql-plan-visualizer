@@ -18,7 +18,7 @@ MariaDB의 `mysql` 표기: Parser Dialect 이름. 별도 MySQL 서버 검증 완
 ## 보안 경계
 
 - SQL 파일 상한: 1MiB. 일반 분석·Watch의 동일 기준.
-- HTML: SQL·Metadata Escape, 검토된 JS·CSS Hash만 허용하는 CSP, Referrer 미전송.
+- HTML: SQL·Metadata·설명(`--notes`) Escape, 검토된 JS·CSS Hash만 허용하는 CSP, Referrer 미전송.
 - DB 모드의 함수: DB별 내장 함수 Allowlist. 거부 시 오류에 함수 이름 표시.
   Schema를 붙인 함수와 `pg_catalog` 밖의 `OPERATOR()` 거부. 목록: [safety.py](../src/sqlpvi/db/safety.py).
 - 원격 PostgreSQL: 인증서·호스트 이름 검증, TLS 1.2 이상 요구. Service·간접 대상에도 보수적 TLS 적용.
@@ -34,7 +34,8 @@ Compose의 Trust·무비밀번호·공개 암호는 합성 Fixture 전용. 운�
 
 ## 환경 변수
 
-정적 분석: 환경 변수 불필요. DB 모드(`--database`): `--vendor`로 선택한 DB의 URL만 사용.
+정적 분석·입력 화면(`sqlpvi serve`): 환경 변수 불필요. 입력 화면의 DB 종류 선택은 SQL 문법에만 적용, DB 접속 없음.
+DB 모드(`--database`): `--vendor`로 선택한 DB의 URL만 사용.
 
 | 변수 | 용도 | URL 형식 |
 | --- | --- | --- |
@@ -109,6 +110,8 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --da
 
 `--database`: Estimated Plan 조회. Catalog의 Schema·Column·Index·통계 근거 표시.
 충분한 Catalog 근거가 있는 참조만 `DATABASE` 출처로 보강.
+통계가 없는 Table의 행 수: 화면은 "통계 없음", JSON은 `null`.
+`--notes`와 함께 사용 가능. `--watch`와의 결합 거부.
 
 권한 검사의 예외: PostgreSQL이 모든 계정에 기본 부여하는 `pg_catalog.pg_settings`의 `UPDATE`.
 이 뷰의 다른 쓰기 권한·권한 위임과 일반 Table의 쓰기 권한은 `DATABASE_PERMISSION_ERROR`로 거부.

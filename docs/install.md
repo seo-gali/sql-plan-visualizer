@@ -6,21 +6,32 @@
 
 ## 기본 설치
 
-실행 환경: Python 3.13.15, uv. 의존성 버전: `uv.lock` 기준.
+실행 환경: Git, Python 3.13.15, uv. 의존성 버전: `uv.lock` 기준.
 
 ```powershell
+git clone https://github.com/seo-gali/sql-plan-visualizer.git
+cd sql-plan-visualizer
 uv --cache-dir .uv-cache sync --locked --no-dev
-uv --cache-dir .uv-cache run --no-dev sqlpvi analyze fixtures/sql/join.sql
-uv --cache-dir .uv-cache run --no-dev sqlpvi analyze fixtures/sql/join.sql --format json
 ```
 
+설치 확인: 예제 분석과 입력 화면 실행.
+
+```powershell
+uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --output artifacts/join.html
+uv --cache-dir .uv-cache run --no-sync sqlpvi serve
+```
+
+에이전트 사용: 추가 설치 없음. 받은 폴더에서 Claude Code나 Codex를 열면 저장소의 `sqlpvi` Skill 사용 가능.
+Skill 위치: `.claude/skills/sqlpvi`, `.agents/skills/sqlpvi`. 요청 방법: [README](../README.md#ai-에이전트로-사용).
+
+글꼴: 저장소에 포함. 별도 설치와 인터넷 연결 불필요.
 기본 실행 의존성: SQLGlot·Jinja2. DB Driver·pytest·Ruff의 필수 설치 제외.
 
 기본 HTML 경로: 입력 파일 옆의 `.sqlpvi.html`. 출력 경로 지정: `--output`.
 별도 출력 경로의 부모 폴더: 분석 성공 후 자동 생성. 입력 SQL 덮어쓰기 거부.
 
 신규 설치 검증의 남은 제약: 기존 setuptools 캐시 접근 오류 이력과 새 캐시의 다운로드 차단.
-2026-11-16 현재, 새 환경의 전체 설치 성공은 미확인. 기존 환경의 실행 성공과 별도 항목.
+2026-12-23 현재, 새 PC에서의 전체 설치 성공은 미확인. 기존 환경의 실행 성공과 별도 항목.
 기존 editable 설치 환경의 실제 검증 방식: `uv run --no-sync`. 필요한 패키지·버전 확인 후 사용.
 
 - PyMySQL 캐시 복구 이력: [Phase 8 기록](phase8-mariadb.md#환경-제약과-한계).
@@ -47,4 +58,4 @@ uv --cache-dir .uv-cache sync --locked --no-dev --extra postgres
 
 선택한 Extra 유지: [DB 분석 실행](database.md#db-분석-실행) 예제의 `uv run --no-sync` 사용.
 Extra 없는 동기화의 영향: 기존 환경에서 불필요한 DB Driver 제거 가능.
-패키지 버전의 변경 없이 의존성 분류만 변경.
+패키지별 라이선스: [라이선스](licenses.md). PostgreSQL·SQL Server Driver는 LGPL.

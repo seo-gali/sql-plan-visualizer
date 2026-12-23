@@ -10,11 +10,11 @@
 | --- | --- |
 | 기술 Gate 기록 | 2026-11-04 Phase 0~10 당시 검증 통과 |
 | 최종 전체 회귀 | 2026-11-05 기준 258 passed, Skip 없음, exit 0 |
-| 최근 수정 검증 | 2026-12-23 결함 14건 수정 후 DB 제외 267 passed. [인수인계 기록](handover-codex-2026-12-23.md) |
+| 최근 수정 검증 | 2026-12-23 화면 개편 후 DB 제외 270 passed. [인수인계 기록](handover-codex-2026-12-23.md#6-검증-결과) |
 | Watch 재확인 | 2026-11-18 관련 검사 5 passed. 설치된 CLI의 저장 감지·오류 후 복구 확인 |
-| 실제 DB 검증 이력 | 2026-12-22 통합 테스트 52 passed, Skip 없음. 2026-12-23 권한 검사 수정 후 기본 설정 DB에서 재실행, 52 passed |
-| Agent 연동 | Codex 프로젝트 로컬 Skill 제공. Claude Code 연동은 선택 사항 |
-| Agent 검증 | Codex Skill 절차·CLI 산출물 확인 |
+| 실제 DB 검증 이력 | 2026-12-22 통합 테스트 52 passed, Skip 없음. 2026-12-23 권한 검사 수정 후 기본 설정 DB에서 재실행, 52 passed. 화면 개편 뒤의 재실행은 없음 |
+| Agent 연동 | Claude Code·Codex용 Skill 제공. 두 파일의 내용 동일 |
+| Agent 검증 | 2026-12-23 Claude Code에서 파일 이름 요청으로 리포트와 설명 생성 확인. 바뀐 Skill의 Codex 실행은 미확인 |
 
 검증 수치의 기준: 각 완료 문서의 실제 실행 시점. 문서 수정에 따른 재검증 결과로의 대체 금지.
 
@@ -68,7 +68,13 @@ Temp 경로 접근 오류 시 대응: 사용 가능한 새 프로젝트 내부 �
 문서 사이트 진입점: `docs/index.html`. 소개·사용법의 주제별 탭과 이전·다음 이동 지원.
 흐름도의 HTML/CSS 직접 표시와 인터넷 없는 열람 지원.
 HTML 수정 후 `python tools/update_html_csp.py`로 CSP Hash 갱신. 선택 기록·샘플 보고서의 `docs` 내부 상대 경로 연결. 문서 HTML의 그림은 파일 안에 포함. Mermaid 실행 도구 요구 없음.
-첫 화면 사진의 원본: `docs/images/report-map.png`. 사진 교체 시 `docs/index.html`의 포함 데이터도 함께 갱신.
+첫 화면 사진의 원본: `docs/images/report-map.png`, `docs/images/architecture.png`. 사진 교체 시 `docs/index.html`의 포함 데이터도 함께 갱신.
+공개 예시: `docs/examples/delivery-bottleneck.html`. 리포트 화면 변경 시 같은 폴더의 `delivery-bottleneck.notes.json`으로 다시 생성.
+
+```powershell
+uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/delivery-bottleneck.sql --notes docs/examples/delivery-bottleneck.notes.json --output docs/examples/delivery-bottleneck.html
+```
+
 구조도 `docs/architecture.html`의 모듈·연결·줄 수: 직접 기록한 값. 모듈 구조 변경 시 함께 갱신.
 
 GitHub 웹 게시 방법: 저장소 업로드 후 Settings → Pages → Deploy from a branch → 게시할 브랜치와 `/docs` 선택.
@@ -77,7 +83,7 @@ GitHub 웹 게시 방법: 저장소 업로드 후 Settings → Pages → Deploy 
 
 ## 글꼴 파일의 출처와 해시
 
-리포트에 포함하는 Pretendard 1.3.9(SIL Open Font License 1.1)의 기록: `docs/font-integrity.json`.
+리포트에 포함하는 Pretendard 1.3.9의 기록: `docs/font-integrity.json`. 라이선스: [라이선스](licenses.md).
 2026-12-23 확인: GitHub `v1.3.9` 원본과 npm 배포본의 두 글꼴 파일 일치. npm 배포본의 공식 SHA-512 일치.
 저장 형식: 두 글꼴과 라이선스 전문을 담은 `src/sqlpvi/assets/pretendard.css`. 원본 글꼴의 해시도 함께 기록.
 
