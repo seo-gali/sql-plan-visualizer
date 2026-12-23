@@ -16,6 +16,7 @@ async (page) => {
     assert(await page.getByRole("heading", {name: "SQL Flow", exact: true}).isVisible(), "SQL Flow available");
     assert(await page.locator(".flow-node strong").getByText("Window", {exact: true}).count() === 1, "window computation shown");
 
+    await page.evaluate(() => { for (const fold of document.querySelectorAll("details.fold")) fold.open = true; });
     await page.locator("#language").focus();
     const token = page.locator("#sql-source .token").filter({hasText: "amount"}).first();
     const before = await token.evaluate(node => getComputedStyle(node).backgroundColor);
@@ -36,7 +37,7 @@ async (page) => {
     await page.locator("#language").selectOption("ko");
     assert(await page.locator("html").getAttribute("lang") === "ko", "document language updated");
     assert(await page.getByRole("heading", {name: "SQL 원문", exact: true}).isVisible(), "Korean labels shown");
-    assert(await page.locator(".flow-node strong").getByText("Window · 윈도 계산", {exact: true}).count() === 1, "window label translated");
+    assert(await page.locator(".flow-node strong").getByText("행마다 순위·누적 계산 (Window)", {exact: true}).count() === 1, "window label translated");
     assert(await page.locator("#sql-source").textContent() === sql, "translation preserves SQL");
     assert(await page.evaluate(() => window.sqlpviInjected === undefined), "SQL payload never executes");
 

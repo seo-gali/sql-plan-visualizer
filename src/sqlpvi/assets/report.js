@@ -8,78 +8,117 @@ document.addEventListener("mouseover", event => highlight(event.target));
 document.addEventListener("focusin", event => highlight(event.target));
 document.addEventListener("mouseout", event => highlight(event.relatedTarget));
 document.addEventListener("focusout", event => highlight(event.relatedTarget));
-function drawFlow() {
-  const diagram = document.getElementById("flow-diagram");
-  const svg = document.getElementById("flow-edges");
-  const bounds = diagram.getBoundingClientRect();
-  svg.replaceChildren();
-  for (const node of document.querySelectorAll(".flow-node")) {
-    const box = node.getBoundingClientRect();
-    for (const input of node.dataset.inputs.split(" ").filter(Boolean)) {
-      const source = document.getElementById(input);
-      if (!source) continue;
-      const from = source.getBoundingClientRect();
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", `M 42 ${from.top + from.height / 2 - bounds.top} H 18 V ${box.top + box.height / 2 - bounds.top} H 42`);
-      path.setAttribute("stroke", "#627d92");
-      path.setAttribute("fill", "none");
-      svg.append(path);
-    }
-  }
-}
-const cards = [...document.querySelectorAll(".map-card")];
+const map = document.querySelector(".map");
 let picked = null;
-function pick(card) {
-  picked = card === picked ? null : card;
+function pick(target) {
+  picked = target === picked ? null : target;
   const near = new Set(picked ? [picked.id] : []);
-  for (const edge of document.querySelectorAll(".map-edge")) {
-    const ends = edge.dataset.ends.split(" ");
-    const on = picked !== null && ends.includes(picked.id);
-    edge.classList.toggle("on", on);
-    if (on) for (const end of ends) near.add(end);
+  const inside = id => [...document.querySelectorAll(".map-card")].filter(card => card.dataset.zone === id).map(card => card.id);
+  if (picked) for (const id of inside(picked.id)) near.add(id);
+  const own = new Set(near);
+  for (const line of map.querySelectorAll("[data-ends]")) {
+    const ends = line.dataset.ends.split(" ");
+    const on = ends.some(end => own.has(end));
+    line.classList.toggle("on", on);
+    if (on) for (const end of ends) { near.add(end); for (const id of inside(end)) near.add(id); }
   }
-  for (const node of cards) {
+  for (const card of map.querySelectorAll(".map-card")) if (near.has(card.id)) near.add(card.dataset.zone);
+  for (const node of map.querySelectorAll(".map-card, .map-zone")) {
     node.classList.toggle("on", near.has(node.id));
     node.setAttribute("aria-pressed", String(node === picked));
   }
-  for (const map of document.querySelectorAll(".map")) map.classList.toggle("quiet", picked !== null && map.contains(picked));
-  for (const link of document.querySelectorAll(".map-jump")) link.hidden = !picked || !link.closest("figure").contains(picked) || !picked.dataset.ranges.trim();
-  const ranges = new Set(picked ? picked.dataset.ranges.split(" ").filter(Boolean) : []);
+  map.classList.toggle("quiet", picked !== null);
+  for (const text of document.querySelectorAll("#map-panel > [data-for]")) text.hidden = text.dataset.for !== (picked ? picked.id : "");
+  document.getElementById("map-panel").scrollTop = 0;
+  const ranges = new Set(picked?.dataset.ranges?.split(" ").filter(Boolean) ?? []);
   for (const token of document.querySelectorAll(".token")) token.classList.toggle("picked", ranges.has(token.dataset.range));
 }
-if (window.innerWidth <= 700) {
-  for (const list of document.querySelectorAll(".map-block details")) list.open = true;
-  for (const map of document.querySelectorAll(".map")) {
-    map.setAttribute("width", map.viewBox.baseVal.width);
-    map.setAttribute("height", map.viewBox.baseVal.height);
-  }
+function reveal(id) {
+  const target = document.getElementById(id);
+  for (let fold = target?.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+  return target;
 }
 document.addEventListener("click", event => {
-  if (event.target.closest("a")) return;
-  const card = event.target.closest(".map-card");
-  if (card) pick(card);
+  const link = event.target.closest('a[href^="#"]');
+  if (link) {
+    const target = reveal(decodeURIComponent(link.hash.slice(1)));
+    if (target?.matches(".map-card, .map-zone")) { event.preventDefault(); if (target !== picked) pick(target); target.scrollIntoView({block: "nearest", inline: "center"}); }
+    if (link.classList.contains("map-jump")) { event.preventDefault(); (document.querySelector(".token.picked") ?? target).scrollIntoView({block: "center"}); }
+    return;
+  }
+  const node = event.target.closest(".map-card, .map-zone");
+  if (node) pick(node);
   else if (picked && event.target.closest(".map")) pick(picked);
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && picked) pick(picked);
-  if ((event.key === "Enter" || event.key === " ") && event.target.classList.contains("map-card")) { event.preventDefault(); pick(event.target); }
+  if ((event.key === "Enter" || event.key === " ") && event.target.matches?.(".map-card, .map-zone")) { event.preventDefault(); pick(event.target); }
 });
-window.addEventListener("resize", drawFlow);
-drawFlow();
+if (location.hash.length > 1) reveal(decodeURIComponent(location.hash.slice(1)));
+// The panel is no taller than the map, so a selection moves nothing below.
+function fitMap() {
+  const layout = document.querySelector(".map-layout");
+  const beside = innerWidth > 1000 && !layout.classList.contains("wide");
+  const height = Math.max(document.querySelector(".map-scroll").offsetHeight, 320);
+  document.getElementById("map-panel").style.maxHeight = beside ? `${Math.min(height, innerHeight - 78)}px` : "";
+}
+if (map) { map.style.minWidth = `${Math.round(map.getAttribute("width") * 0.77)}px`; fitMap(); addEventListener("resize", fitMap); }
+const tabs = [...document.querySelectorAll(".tabs a")];
+function markTab() {
+  const seen = tabs.filter(tab => document.getElementById(tab.hash.slice(1)).getBoundingClientRect().top < 140);
+  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && scrollY > 0;
+  const now = end ? tabs.at(-1) : seen.at(-1) ?? tabs[0];
+  for (const tab of tabs) { if (tab === now) tab.setAttribute("aria-current", "true"); else tab.removeAttribute("aria-current"); }
+}
+if (tabs.length) { addEventListener("scroll", markTab, {passive: true}); markTab(); }
+const editor = document.getElementById("editor");
+if (editor) {
+  const box = document.getElementById("editor-sql");
+  box.addEventListener("keydown", event => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.requestSubmit(); }
+  });
+  document.getElementById("editor-sample").addEventListener("click", () => {
+    box.value = "WITH paid AS (\n  SELECT o.customer_id, SUM(o.amount) AS total\n  FROM orders o\n  WHERE o.status = 'paid'\n  GROUP BY o.customer_id\n)\nSELECT c.name, g.name AS grade, p.total\nFROM customers c\nJOIN paid p ON p.customer_id = c.id\nLEFT JOIN grades g ON g.id = c.grade_id\nWHERE p.total > 1000\nORDER BY p.total DESC;";
+    box.rows = 16;
+    box.focus();
+  });
+}
 const korean = {
   "Table Map": "테이블 관계도",
-  "Tables and columns written in the query. Select a table to see only its connections and its places in the SQL source.": "쿼리에 적힌 테이블과 컬럼입니다. 테이블을 선택하면 해당 테이블의 연결과 SQL 원문의 위치만 강조됩니다.",
   "Main query": "메인 쿼리",
+  "CTE {0}": "CTE {0}",
+  "Subquery {0}": "서브쿼리 {0}",
+  "Filters {0}": "필터 {0}개",
+  "Columns {0}": "컬럼 {0}개",
+  "How to read this": "보는 방법",
+  "Select a table to see what it joins and which columns and conditions it uses.": "테이블을 선택하면 연결된 테이블과 사용한 컬럼, 조건이 여기에 나옵니다. 큰 상자를 선택하면 해당 CTE나 서브쿼리만 볼 수 있습니다.",
+  "JOIN": "JOIN (연결)",
+  "LEFT, RIGHT, or FULL JOIN (rows without a match stay)": "LEFT · RIGHT · FULL JOIN (짝이 없는 행도 유지)",
+  "A CTE or subquery used elsewhere": "CTE · 서브쿼리의 결과가 쓰이는 곳",
+  "Used in": "쓰이는 곳",
+  "Make a value used below": "아래에서 쓸 값 만들기",
+  "Tables inside": "안에 있는 테이블",
+  "Reads a value of the outer query": "바깥 쿼리의 값을 참조",
+  "{0} steps": "{0}단계",
+  "Show subquery": "서브쿼리 보기",
+  "Show where it is made": "만드는 곳 보기",
+  "Reads its own earlier result (recursive)": "자기 자신의 앞 결과를 다시 읽음 (재귀)",
+  "Show in SQL source": "SQL 원문에서 보기",
+  "joined to all tables before it, with no single table confirmed": "앞의 테이블 전체와 결합 (특정 테이블과의 연결 확인 불가)",
+  "Connections": "연결된 테이블",
+  "Filters": "필터",
+  "Columns used": "사용한 컬럼",
+  "\"?\": the column's table is not confirmed.": "?: 컬럼의 소속 테이블 확인 불가",
+  "Tables": "테이블",
+  "Subqueries": "서브쿼리",
+  "Steps": "처리 단계",
+  "What this analysis does not check": "이 분석으로 확인할 수 없는 것",
+  "AST": "AST · 구문 트리",
+  "The query split into its grammar parts, as the parser read it. Useful for checking how the SQL was interpreted; not needed to understand the result.": "SQL을 문법 조각(컬럼, 조건, 함수 등)으로 나눈 구조입니다. 분석기가 쿼리를 의도대로 읽었는지 확인할 때 사용하며, 쿼리를 이해하는 데 꼭 필요하지는 않습니다.",
   "Table": "테이블",
-  "CTE ↓": "CTE ↓",
-  "Subquery ↓": "서브쿼리 ↓",
   "Function": "함수",
-  "From the outer query": "바깥 쿼리의 테이블",
   "Conditions not tied to one table or pair:": "특정 테이블에 연결하지 않은 조건:",
   "Columns whose table is not confirmed:": "소속 테이블을 확인할 수 없는 컬럼:",
-  "Connections and filters as text": "연결과 필터 목록",
-  "Show in SQL source ↓": "SQL 원문에서 보기 ↓",
-  "Bold column: used to connect tables. \"?\": the column's table is not confirmed. JOIN name on a table: joined to all tables before it, with no single table confirmed.": "굵은 컬럼: 테이블 연결에 사용. ?: 컬럼의 소속 확인 불가. 상자에 적힌 JOIN: 앞의 테이블 전체와 결합 (특정 테이블과의 연결 확인 불가).",
   "Review hash spilling": "해시 임시 파일 사용 점검",
   "The measured hash used multiple batches and wrote temporary blocks. Review hash input size and per-session memory settings.": "실측 해시 작업의 여러 배치 및 임시 블록 기록 확인. 해시 입력 행 수와 세션별 메모리 설정 점검.",
   "Hash spilling alone does not prove a problem or justify an index or a global memory increase.": "해시 임시 파일 사용만으로 성능 문제 확정 불가. 인덱스 추가·전역 메모리 증설의 단독 근거로 사용 불가.",
@@ -112,7 +151,6 @@ const korean = {
   "Skip to SQL source": "SQL 원문으로 이동",
   "Overview": "개요",
   "References": "참조",
-  "SQL Flow nodes": "SQL Flow 노드",
   "SQL Source": "SQL 원문",
   "Reference": "참조",
   "Kind / Alias": "유형 / 별칭",
@@ -134,27 +172,70 @@ const korean = {
   "Source binding status; database object existence is not checked in static mode.": "SQL 원문에서의 연결 상태입니다. 정적 분석만으로 DB 객체의 존재를 확인하지 않습니다.",
   "No explicit table or column references.": "명시적인 테이블 또는 컬럼 참조가 없습니다.",
   "SQL structure · STATIC · This is not a database execution plan.": "SQL 구조 · STATIC · DB 실행 계획과 구분해 표시합니다.",
-  "Scan": "Scan · 테이블 참조",
-  "Project": "Project · 출력 컬럼",
-  "Filter": "Filter · 필터",
-  "Join": "Join · 조인",
-  "Aggregate": "Aggregate · 집계",
-  "Window": "Window · 윈도 계산",
-  "Union": "Union · 합집합",
-  "Intersect": "Intersect · 교집합",
-  "Except": "Except · 차집합",
-  "Sort": "Sort · 정렬",
-  "Distinct": "Distinct · 중복 제거",
-  "Limit": "Limit · 행 수 제한",
-  "Offset": "Offset · 시작 위치",
+  "Scan": "테이블 읽기 (Scan)",
+  "Project": "출력할 컬럼 선택 (Project)",
+  "Filter": "조건에 맞는 행만 남기기 (Filter)",
+  "Join": "테이블 연결 (Join)",
+  "Aggregate": "묶어서 계산 (Aggregate)",
+  "Window": "행마다 순위·누적 계산 (Window)",
+  "Union": "결과 합치기 (Union)",
+  "Intersect": "공통 행만 남기기 (Intersect)",
+  "Except": "두 번째 결과의 행 제외 (Except)",
+  "Sort": "정렬 (Sort)",
+  "Distinct": "중복 행 제거 (Distinct)",
+  "Limit": "행 수 제한 (Limit)",
+  "Offset": "앞의 행 건너뛰기 (Offset)",
   "CTE": "CTE · 공통 테이블 식",
   "Subquery": "Subquery · 서브쿼리",
-  "Insert": "Insert · 행 추가",
-  "Update": "Update · 행 수정",
-  "Delete": "Delete · 행 삭제",
-  "Merge": "Merge · 행 병합",
-  "output": "출력",
-  "Inputs:": "입력:",
+  "Insert": "행 추가 (Insert)",
+  "Update": "행 수정 (Update)",
+  "Delete": "행 삭제 (Delete)",
+  "Merge": "행 병합 (Merge)",
+  "SQL Flow": "SQL Flow · 결과가 만들어지는 과정",
+  "How the query builds its result, step by step from top to bottom. The database may run it in a different order.": "이 쿼리가 결과를 만드는 과정을 위에서 아래로 한 단계씩 적었습니다. DB가 실제로 실행하는 순서는 다를 수 있습니다.",
+  "Combine results": "결과 합치기",
+  "Continues from step": "이어받는 단계:",
+  "Final result": "최종 결과",
+  "Make the final result": "최종 결과 만들기",
+  "Make {0} (CTE)": "{0} 만들기 (CTE)",
+  "Make {0} (subquery)": "{0} 만들기 (서브쿼리)",
+  "Compared with each row of the outer query.": "바깥 쿼리의 행마다 이 과정으로 비교합니다.",
+  "Read the rows of {0}.": "{0}의 행을 읽습니다.",
+  "Take the rows of {0}, made above.": "위에서 만든 {0}의 결과를 가져옵니다.",
+  "Attach the matching rows of {0}.": "{0}에서 조건이 맞는 행을 찾아 옆에 붙입니다. 짝이 없는 행은 빠집니다.",
+  "Attach the matching rows of {0}. Rows without a match in {0} stay too.": "{0}에서 조건이 맞는 행을 찾아 옆에 붙입니다. {0}에 짝이 없는 행도 남습니다.",
+  "Attach the rows of {0}. Every row of {0} stays, even without a match.": "{0}의 행을 옆에 붙입니다. {0}의 행은 짝이 없어도 모두 남습니다.",
+  "Attach the rows of {0}. Rows without a match stay on both sides.": "{0}의 행을 옆에 붙입니다. 양쪽 모두 짝이 없는 행도 남습니다.",
+  "Pair every row so far with every row of {0}.": "지금까지의 모든 행을 {0}의 모든 행과 하나씩 짝짓습니다.",
+  "Put matching rows of the two inputs side by side.": "조건이 맞는 두 결과의 행을 옆으로 붙입니다.",
+  "A row stays only if {0} has a row that the subquery finds.": "서브쿼리가 {0}에서 찾은 행이 있어야 남습니다.",
+  "A row is dropped if the subquery finds any row in {0}.": "서브쿼리가 {0}에서 찾은 행이 하나라도 있으면 버립니다.",
+  "Rows that fail the other conditions are dropped too.": "나머지 조건에 맞지 않는 행도 버립니다.",
+  "Look in {0} (subquery)": "{0} 확인하기 (서브쿼리)",
+  "CTE result": "만든 결과 가져오기 (CTE)",
+  "Subquery result": "만든 결과 가져오기 (Subquery)",
+  "Keep only the rows that meet the condition.": "조건에 맞지 않는 행은 버립니다.",
+  "Keep only the groups that meet the condition.": "묶어서 계산한 값이 조건에 맞는 묶음만 남깁니다.",
+  "Treat all rows as one group and calculate a single row.": "모든 행을 한 묶음으로 계산해 한 행으로 만듭니다.",
+  "Gather rows with the same value and calculate one row per group.": "값이 같은 행끼리 묶고, 묶음마다 한 행으로 계산합니다.",
+  "Calculate a value for each row by looking at related rows.": "행을 줄이지 않고 관련된 행을 참고해 값을 계산합니다.",
+  "Keep only the columns to output.": "결과에 보여 줄 컬럼만 남깁니다.",
+  "Remove duplicate rows.": "값이 모두 같은 행은 하나만 남깁니다.",
+  "Put the rows in order.": "정한 기준으로 행의 순서를 맞춥니다.",
+  "Keep only the first rows.": "앞에서부터 정한 개수만 남깁니다.",
+  "Skip the first rows.": "앞에서부터 정한 개수를 건너뜁니다.",
+  "Stack the two results on top of each other.": "두 결과의 행을 위아래로 이어 붙입니다.",
+  "Keep only the rows found in both results.": "두 결과에 모두 있는 행만 남깁니다.",
+  "Remove the rows found in the second result.": "첫 번째 결과에서 두 번째 결과에도 있는 행을 뺍니다.",
+  "Check near {2} on line {0}, character {1}.": "{0}행 {1}번째 글자 「{2}」 근처를 확인해 주세요.",
+  "Error details": "자세한 오류",
+  "See how a query works": "쿼리 구조 보기",
+  "Your query": "쿼리 입력",
+  "Database type": "DB 종류",
+  "Fill in an example": "예제 넣기",
+  "Analyze (Ctrl + Enter)": "분석하기 (Ctrl + Enter)",
+  "This query could not be analyzed. Check the syntax and the database type.": "쿼리를 분석하지 못했습니다. 문법과 DB 종류를 확인해 주세요.",
+  "One SELECT query. The query is analyzed on this computer and never run on a database.": "조회 쿼리 하나를 입력해 주세요. 쿼리는 이 PC에서만 분석하며 DB에서 실행하지 않습니다.",
   "Execution Plan": "실행 계획",
   "Estimated rows:": "예상 행 수:",
   "No statistics": "통계 없음",
@@ -169,10 +250,11 @@ function setLanguage(language) {
   for (const element of document.querySelectorAll("[data-i18n]")) {
     const original = element.dataset.i18n || element.textContent;
     element.dataset.i18n = original;
-    element.textContent = selected === "ko" ? korean[original] || original : original;
+    const text = selected === "ko" ? korean[original] || original : original;
+    const names = element.dataset.args ? JSON.parse(element.dataset.args) : [];
+    element.textContent = text.replace(/\{(\d)\}/g, (mark, at) => names[at] ?? mark);
   }
   try { localStorage.setItem("sqlpvi-language", selected); } catch { /* Storage may be unavailable for local files. */ }
-  drawFlow();
 }
 let initialLanguage = navigator.language.startsWith("ko") ? "ko" : "en";
 try { initialLanguage = localStorage.getItem("sqlpvi-language") || initialLanguage; } catch { /* The picker still works without storage. */ }

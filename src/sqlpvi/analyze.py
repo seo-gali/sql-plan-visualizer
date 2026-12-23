@@ -354,7 +354,7 @@ def _table_sql(table: exp.Table, dialect: str) -> str:
     if table.args.get("joins"):
         table = table.copy()
         table.set("joins", None)
-    return table.sql(dialect=dialect)
+    return table.sql(dialect=dialect, comments=False)
 
 
 class _FlowBuilder:
@@ -365,6 +365,7 @@ class _FlowBuilder:
         self.nodes: list[SqlFlowNode] = []
         self.roots: dict[int, str] = {}
         self._scopes: list[Scope] = []
+        self._block = ""
         self._writes: dict[int, str] = {}
         self._texts: dict[int, str] = {}
 
@@ -381,6 +382,7 @@ class _FlowBuilder:
             detail,
             inputs,
             source_range(source) if source is not None else None,
+            block=self._block,
         )
         self.nodes.append(node)
         return node.id
@@ -394,10 +396,44 @@ class _FlowBuilder:
             or expression.args.get("with_") is not None
             or len(text) < DETAIL_LENGTH
         ):
-            text = expression.sql(dialect=self.dialect)[:DETAIL_LENGTH]
+            text = expression.sql(dialect=self.dialect, comments=False)[:DETAIL_LENGTH]
         if isinstance(expression, exp.SetOperation):
             self._texts[id(expression)] = text
         return text
+
+    def _summary(self, operation: str, step: exp.Expression) -> str:
+        """The part of the query a step is about, not the whole query."""
+        if isinstance(step, exp.SetOperation):
+            keyword = type(step).__name__.upper()
+            return keyword if step.args.get("distinct") else f"{keyword} ALL"
+        if operation == "Aggregate":
+            query = step if isinstance(step, exp.Select) else step.parent
+            windows = {
+                id(node)
+                for window in query.find_all(exp.Window)
+                for node in window.walk()
+            }
+            functions = [
+                node.sql(dialect=self.dialect, comments=False)
+                for node in query.walk(
+                    prune=lambda n: n is not query and isinstance(n, exp.Query)
+                )
+                if isinstance(node, exp.AggFunc) and id(node) not in windows
+            ]
+            parts = (
+                [step.sql(dialect=self.dialect, comments=False).strip()]
+                if step is not query
+                else []
+            )
+            parts += [", ".join(dict.fromkeys(functions))] if functions else []
+            return " · ".join(parts)[:DETAIL_LENGTH]
+        if operation == "Project" and isinstance(step, exp.Select):
+            items = (
+                item.sql(dialect=self.dialect, comments=False)
+                for item in step.expressions
+            )
+            return ", ".join(items)[:DETAIL_LENGTH]
+        return self._text(step).strip()
 
     def _subqueries(self, scopes: list[Scope]) -> list[str]:
         return [
@@ -422,6 +458,9 @@ class _FlowBuilder:
 
     def _source(self, source: _Source, subqueries: list[Scope]) -> str:
         origin = source.origin
+        named = source.label
+        if isinstance(source.relation, exp.Table):
+            named = _table_sql(source.relation, self.dialect)
         if isinstance(origin, exp.Table):
             return self._add(
                 "Scan",
@@ -430,19 +469,22 @@ class _FlowBuilder:
                 origin,
             )
         if isinstance(origin, exp.CTE):
-            return self._add(
-                "CTE", source.label, [self._write(origin)], source.relation
-            )
+            return self._add("CTE", named, [self._write(origin)], source.relation)
         return self._add(
             "CTE" if origin is not None and origin.is_cte else "Subquery",
-            source.label,
+            named,
             [self.roots[id(origin)]] if id(origin) in self.roots else [],
             source.relation,
         )
 
     def add_scope(
-        self, scope: Scope, sources: list[_Source], joins: list[JoinRange]
+        self,
+        block: str,
+        scope: Scope,
+        sources: list[_Source],
+        joins: list[JoinRange],
     ) -> None:
+        self._block = block
         query = scope.expression
         operations = _query_operations(query)
         nested = {}
@@ -469,7 +511,9 @@ class _FlowBuilder:
             inputs = list(dict.fromkeys(current))
         for position, (operation, step) in enumerate(operations):
             inputs = [*inputs, *self._subqueries(nested.get(position, []))]
-            inputs = [self._add(operation, self._text(step), inputs, step)]
+            inputs = [
+                self._add(operation, self._summary(operation, step), inputs, step)
+            ]
         if not inputs:
             raise AnalysisError("SQL_UNSUPPORTED: query has no supported source")
         self.roots[id(scope)] = inputs[-1]
@@ -578,7 +622,7 @@ def analyze(sql: str, filename: str = "<sql>", dialect: str = "postgres") -> Rep
                 ],
             )
         )
-        flow.add_scope(scope, visible[id(scope)], layouts[id(scope)][1])
+        flow.add_scope(scope_id, scope, visible[id(scope)], layouts[id(scope)][1])
     warnings = [
         "PARSED does not establish database executability or object existence.",
         "SQL Flow describes SQL structure, not the DBMS execution order.",

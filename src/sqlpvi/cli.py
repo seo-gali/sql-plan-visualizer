@@ -14,6 +14,7 @@ from sqlpvi.database import VENDOR_DIALECTS, DatabaseError, collect_database
 from sqlpvi.parser import AnalysisError
 from sqlpvi.recommend import recommend
 from sqlpvi.render import render_html
+from sqlpvi.server import serve
 
 MAX_SQL_BYTES = 1024 * 1024
 # SQLGlot parses recursively; Python's default stops at about 45 nested parentheses.
@@ -56,7 +57,12 @@ def main() -> int:
         action="store_true",
         help="Execute the read-only query to measure its plan",
     )
+    page = commands.add_parser("serve", help="Open a local page for pasting SQL")
+    page.add_argument("--port", type=int, default=8765)
+    page.add_argument("--no-open", action="store_true", help="Do not open the browser")
     args = parser.parse_args()
+    if args.command == "serve":
+        return serve(args.port, not args.no_open)
     if args.runtime and not args.database:
         parser.error("--runtime requires --database")
     if args.runtime and args.vendor != "postgres":

@@ -1,4 +1,4 @@
-"""Lay out the table diagram: joined tables sit in neighbouring columns."""
+"""Lay out one diagram of the whole query: a small box for every table."""
 
 from dataclasses import dataclass, field
 from unicodedata import east_asian_width
@@ -13,22 +13,29 @@ from sqlpvi.models import (
 )
 
 CHAR = 7.3
-ROW = 22
-HEAD = 50
-MARGIN = 16
-CARD_GAP = 26
-LABEL_GAP = 8
-LINE = 16
-SHOWN = 3
-LANE = 9
-TEXT_LIMIT = 38
+CARD = 42
+CARD_GAP = 8
+PAD = 12
+HEAD = 34
+PART = 20
+ZONE_GAP = 30
+LANE = 7
+MARGIN = 14
 
 
 def _width(text: str) -> float:
-    return CHAR * sum(2 if east_asian_width(char) in "WF" else 1 for char in text)
+    """An upper bound for proportional text, which the server cannot measure."""
+    return sum(
+        12.5
+        if east_asian_width(char) in "WF"
+        else 9
+        if char.isupper() or char in "mw%@&"
+        else CHAR
+        for char in text
+    )
 
 
-def _short(text: str, limit: int = TEXT_LIMIT) -> str:
+def _short(text: str, limit: int = 26) -> str:
     text = " ".join(text.split())
     if _width(text) <= limit * CHAR:
         return text
@@ -44,7 +51,6 @@ class Row:
     joined: bool = False
     unconfirmed: bool = False
     source: SourceRange | None = None
-    y: float = 0
 
 
 @dataclass
@@ -57,38 +63,18 @@ class Card:
     sources: list[SourceRange] = field(default_factory=list)
     # A join to several tables at once has no single table to draw a line to.
     join: str = ""
-    layer: int = 0
     x: float = 0
     y: float = 0
     w: float = 0
-    h: float = 0
-
-    @property
-    def kind(self) -> str:
-        return "OUTER" if self.outer else self.table.kind
+    h: float = CARD
 
     @property
     def title(self) -> str:
-        return _short(self.table.name, 30)
+        return _short(self.table.name)
 
     @property
-    def shown_filters(self) -> list[tuple[str, str, float]]:
-        top = self.y + HEAD + ROW * len(self.rows) + 8
-        return [
-            (item.clause, _short(item.text), top + 34 * at + 14)
-            for at, item in enumerate(self.filters)
-        ]
-
-    def measure(self) -> None:
-        texts = [_width(self.title) + _width(self.table.alias) + 30, 150]
-        texts += [_width(row.name) + 40 for row in self.rows.values()]
-        texts += [_width(_short(item.text)) + 6 for item in self.filters]
-        if self.join:
-            texts.append(_width(self.join) + 120)
-        self.w = max(texts) + 24
-        self.h = HEAD + ROW * len(self.rows) + 8
-        if self.filters:
-            self.h += 34 * len(self.filters) + 4
+    def middle(self) -> float:
+        return self.y + self.h / 2
 
 
 @dataclass
@@ -97,54 +83,91 @@ class Edge:
     right: Card
     kind: str
     conditions: list[MapCondition] = field(default_factory=list)
-    rows: tuple[str, str] | None = None
     path: str = ""
+
+    @property
+    def keeps_unmatched(self) -> bool:
+        return any(word in self.kind for word in ("LEFT", "RIGHT", "FULL", "OUTER"))
+
+
+@dataclass
+class Zone:
+    """One named part of the query, with its UNION operands together."""
+
+    id: str
+    block: MapBlock
+    parts: list["_Block"] = field(default_factory=list)
+    # Where each UNION operand after the first begins.
+    dividers: list[float] = field(default_factory=list)
+    depth: int = 0
     x: float = 0
     y: float = 0
     w: float = 0
+    h: float = 0
 
     @property
-    def lines(self) -> list[str]:
-        shown = [_short(item.text, 34) for item in self.conditions[:SHOWN]]
-        more = len(self.conditions) - len(shown)
-        return [*shown, f"(+{more})"] if more else shown
+    def cards(self) -> list[Card]:
+        return [c for part in self.parts for c in part.cards.values() if not c.outer]
 
     @property
-    def height(self) -> float:
-        return 24 + LINE * len(self.lines)
+    def edges(self) -> list[Edge]:
+        """Joins inside the zone; those to an outer table cross zones."""
+        return [
+            edge
+            for part in self.parts
+            for edge in part.edges.values()
+            if not (edge.left.outer or edge.right.outer)
+        ]
 
-    def anchor(self, card: Card) -> float:
-        if self.rows:
-            row = card.rows.get(self.rows[0 if card is self.left else 1])
-            if row is not None:
-                return card.y + row.y
-        return card.y + HEAD / 2
+    @property
+    def others(self) -> list[MapCondition]:
+        return [item for part in self.parts for item in part.others]
+
+    @property
+    def unplaced(self) -> list[str]:
+        return list(dict.fromkeys(n for part in self.parts for n in part.unplaced))
+
+    @property
+    def entry(self) -> float:
+        return self.y + HEAD / 2
+
+
+@dataclass
+class Link:
+    """The rows of one zone used in another, or compared with its tables."""
+
+    source: Zone
+    zone: Zone
+    card: Card | None
+    # The subquery only reads a value of that table; its rows go elsewhere.
+    outer: bool = False
+    path: str = ""
+
+    @property
+    def start(self) -> float:
+        return self.source.entry + (8 if self.outer else 0)
+
+    @property
+    def target(self) -> str:
+        return self.card.id if self.card else self.zone.id
+
+    @property
+    def y(self) -> float:
+        return self.card.middle if self.card else self.zone.entry
 
 
 @dataclass
 class Diagram:
-    block: MapBlock
-    cards: list[Card]
-    edges: list[Edge]
-    others: list[MapCondition]
-    unplaced: list[str]
+    zones: list[Zone]
+    links: list[Link]
     width: float = 0
     height: float = 0
-
-    @property
-    def wide(self) -> bool:
-        return self.block.kind == "MAIN" or self.width > 560
-
-    @property
-    def scale(self) -> float:
-        return max(1, min(1.25, (1150 if self.wide else 560) / self.width))
 
 
 class _Block:
     def __init__(self, report: Report, block: MapBlock, tables: dict) -> None:
         self.report = report
         self.block = block
-        self.tables = tables
         self.cards: dict[str, Card] = {}
         self.edges: dict[frozenset, Edge] = {}
         self.others: list[MapCondition] = []
@@ -152,7 +175,7 @@ class _Block:
         self.owners: dict[str, tuple[Card, str]] = {}
         for table in tables.values():
             if table.block == block.id:
-                card = Card(f"{block.id}-{table.id}", table, False)
+                card = Card(table.id, table, False)
                 if table.all_columns:
                     card.rows["*"] = Row("*")
                 if table.source:
@@ -170,9 +193,7 @@ class _Block:
             return
         if reference.select_item and reference.status != "RESOLVED":
             return
-        card = self.cards.setdefault(
-            table.id, Card(f"{self.block.id}-{table.id}", table, True)
-        )
+        card = self.cards.setdefault(table.id, Card(table.id, table, True))
         key = self._key(reference.name)
         row = card.rows.setdefault(key, Row(reference.name, source=reference.source))
         row.unconfirmed = row.unconfirmed or reference.status != "RESOLVED"
@@ -207,8 +228,6 @@ class _Block:
             columns = {card.id: key for card, key in reversed(known)}
             for card in (left, right):
                 card.rows[columns[card.id]].joined = True
-            if edge.rows is None:
-                edge.rows = (columns[edge.left.id], columns[edge.right.id])
         return True
 
     def _linked(self, left_ids: list[str], right_ids: list[str]) -> bool:
@@ -257,9 +276,6 @@ class _Block:
                     continue
                 edge = self._connect(left, right, join.kind)
                 edge.conditions += using + unknown
-                if join.using:
-                    key = self._key(join.using[0])
-                    edge.rows = (key, key)
             else:
                 self.others += unknown
         for condition in conditions:
@@ -276,124 +292,205 @@ class _Block:
                 else:
                     right.join = "CROSS JOIN"
 
-    def _layers(self) -> list[list[Card]]:
-        near: dict[str, list[Card]] = {}
-        for edge in self.edges.values():
-            near.setdefault(edge.left.id, []).append(edge.right)
-            near.setdefault(edge.right.id, []).append(edge.left)
-        layers: list[list[Card]] = []
-        seen = set()
-        for start in self.cards.values():
-            if start.id in seen:
+
+def _zones(blocks: list[_Block]) -> dict[str, Zone]:
+    zones: dict[str, Zone] = {}
+    for part in blocks:
+        name = part.block.group
+        zone = zones.setdefault(name, Zone(f"map-{name}", part.block))
+        zone.parts.append(part)
+    return zones
+
+
+def _links(report: Report, zones: dict[str, Zone]) -> list[Link]:
+    zone_of = {part.block.id: z for z in zones.values() for part in z.parts}
+    cards = {card.id: card for zone in zones.values() for card in zone.cards}
+    outer = {scope.id: scope.outer for scope in report.scopes}
+    links: dict[tuple[str, str], Link] = {}
+
+    def add(source: Zone, zone: Zone, card: Card | None, outer: bool = False) -> None:
+        if source is not zone:
+            link = Link(source, zone, card, outer)
+            links.setdefault((source.id, link.target), link)
+
+    for zone in zones.values():
+        for card in zone.cards:
+            if card.table.reads in zone_of:
+                add(zone_of[card.table.reads], zone, card)
+    for zone in zones.values():
+        for part in zone.parts:
+            for card in part.cards.values():
+                if card.outer:
+                    add(zone, zone_of[card.table.block], cards[card.id], True)
+    used = {link.source.id for link in links.values()}
+    for zone in zones.values():
+        if zone.id in used or zone.block.kind != "SUBQUERY":
+            continue
+        # A subquery in an expression that compares with no outer table.
+        scope = outer.get(zone.block.id)
+        while scope is not None and scope not in zone_of:
+            scope = outer.get(scope)
+        if scope is not None:
+            add(zone, zone_of[scope], None)
+    return list(links.values())
+
+
+def _set_depths(zones: list[Zone], links: list[Link]) -> None:
+    """The main query is rightmost; a zone stands left of all that use it."""
+    for _ in zones:
+        moved = False
+        for link in links:
+            if link.source.depth <= link.zone.depth < len(zones):
+                link.source.depth = link.zone.depth + 1
+                moved = True
+        if not moved:
+            break
+    for zone in zones:
+        if zone.depth == 0 and zone.block.kind != "MAIN":
+            zone.depth = 1
+
+
+def _fill(zone: Zone) -> None:
+    """Stack the cards and draw the joins as brackets on their right."""
+    y = HEAD
+    names = [_width(zone.block.name), _width(zone.block.clause)]
+    zone.w = 110 + sum(names)
+    for at, part in enumerate(zone.parts):
+        if at:
+            zone.dividers.append(y)
+            y += PART
+        for card in part.cards.values():
+            if card.outer:
                 continue
-            seen.add(start.id)
-            # Breadth first, so an edge never skips a column.
-            level, depth = [start], 0
-            while level:
-                if depth == len(layers):
-                    layers.append([])
-                layers[depth] += level
-                following = []
-                for card in level:
-                    card.layer = depth
-                    for other in near.get(card.id, []):
-                        if other.id not in seen:
-                            seen.add(other.id)
-                            following.append(other)
-                level, depth = following, depth + 1
-        return layers
+            card.x, card.y = PAD, y
+            card.w = max(150, 1.1 * _width(card.title) + _width(card.table.alias) + 44)
+            y += CARD + CARD_GAP
+    zone.h = y - CARD_GAP + PAD
+    width = max(card.w for card in zone.cards)
+    for card in zone.cards:
+        card.w = width
+    room = _join(zone)
+    zone.w = max(zone.w, PAD * 2 + width + room)
+    for card in zone.cards:
+        card.w = zone.w - PAD * 2 - room
 
-    def layout(self) -> Diagram:
-        layers = self._layers()
-        for card in self.cards.values():
-            card.measure()
-            for at, row in enumerate(card.rows.values()):
-                row.y = HEAD + ROW * at + ROW / 2 + 2
-        for layer in layers:
-            y = MARGIN
-            for card in layer:
-                card.y = y
-                y += card.h + CARD_GAP
-        bottom = max(card.y + card.h for card in self.cards.values())
-        x = MARGIN
-        for depth, layer in enumerate(layers):
-            width = max(card.w for card in layer)
-            for card in layer:
-                card.x, card.w = x, width
-            x += width
-            edges = [
-                edge
-                for edge in self.edges.values()
-                if min(edge.left.layer, edge.right.layer) == depth
-            ]
-            if edges:
-                x, low = self._route(edges, x)
-                bottom = max(bottom, low)
-        return Diagram(
-            self.block,
-            list(self.cards.values()),
-            list(self.edges.values()),
-            self.others,
-            list(self.unplaced),
-            x + MARGIN,
-            bottom + MARGIN,
+
+def _join(zone: Zone) -> float:
+    """Draw the joins right of the cards; returns the space they take."""
+    touching: dict[str, int] = {}
+    lanes: list[list[tuple[float, float]]] = []
+    edges = sorted(zone.edges, key=lambda e: abs(e.left.y - e.right.y))
+    for edge in edges:
+        ends = []
+        for card in (edge.left, edge.right):
+            count = touching.get(card.id, 0)
+            touching[card.id] = count + 1
+            # 0, 6, -6, 12, -12, 0 ...: lines on one card stay apart.
+            step = count % 5
+            ends.append(card.middle + (step + 1) // 2 * 6 * (1 if step % 2 else -1))
+        top, bottom = min(ends), max(ends)
+        lane = next(
+            (
+                at
+                for at, spans in enumerate(lanes)
+                if all(bottom + 3 < low or top - 3 > high for low, high in spans)
+            ),
+            len(lanes),
         )
+        if lane == len(lanes):
+            lanes.append([])
+        lanes[lane].append((top, bottom))
+        start = PAD + edge.left.w
+        edge.path = f"M{start:g} {ends[0]:g}h{10 + LANE * lane}V{ends[1]:g}H{start:g}"
+    return 10 + LANE * (len(lanes) - 1) + 6 if lanes else 0
 
-    @staticmethod
-    def _route(edges: list[Edge], x: float) -> tuple[float, float]:
-        """Give every edge its own label row and its own vertical lanes."""
 
-        def ends(edge: Edge) -> tuple[Card, Card]:
-            if edge.left.layer <= edge.right.layer:
-                return edge.left, edge.right
-            return edge.right, edge.left
+def _place(zones: list[Zone], links: list[Link]) -> list[list[Zone]]:
+    columns: list[list[Zone]] = [[] for _ in range(max(z.depth for z in zones) + 1)]
+    for zone in zones:
+        columns[zone.depth].append(zone)
+    for column in columns:
+        # Beside what uses it, so the lines stay short.
+        wanted = {}
+        for zone in column:
+            ys = [
+                link.zone.y + (link.card.middle if link.card else HEAD / 2)
+                for link in links
+                if link.source is zone and link.zone.depth < zone.depth
+            ]
+            wanted[zone.id] = sum(ys) / len(ys) if ys else 0
+        column.sort(key=lambda zone: wanted[zone.id])
+        y = 0.0
+        for zone in column:
+            zone.y = y
+            y += zone.h + ZONE_GAP
+        shift = sum(wanted[z.id] - z.y - z.h / 2 for z in column) / (len(column) or 1)
+        for zone in column:
+            zone.y += shift
+    top = min(zone.y for zone in zones) - MARGIN - ZONE_GAP / 2
+    for zone in zones:
+        zone.y -= top
+    return [column for column in columns if column]
 
-        def aim(edge: Edge) -> float:
-            near, far = ends(edge)
-            if near.layer == far.layer:
-                return (edge.anchor(near) + edge.anchor(far)) / 2
-            return edge.anchor(far)
 
-        edges = sorted(edges, key=aim)
-        last = MARGIN
-        for edge in edges:
-            edge.y = max(aim(edge), last + edge.height / 2)
-            last = edge.y + edge.height / 2 + LABEL_GAP
-            edge.w = max(_width(text) for text in (edge.kind, *edge.lines)) + 20
-        starts = []
-        stops = []
-        for edge in edges:
-            near, far = ends(edge)
-            starts.append((edge, edge.anchor(near)))
-            if near.layer == far.layer:
-                starts.append((edge, edge.anchor(far)))
+def _route(columns: list[list[Zone]], links: list[Link]) -> float:
+    """Set each column's x and lead the lines through the space between zones."""
+    level = {zone.id: at for at, column in enumerate(columns) for zone in column}
+    lanes: list[int] = [0] * len(columns)
+    passing: dict[tuple[int, int], int] = {}
+    turns: dict[int, list[tuple[int, float]]] = {}
+    for link in sorted(links, key=lambda link: link.y + link.zone.y):
+        y = link.start
+        route = []
+        goal = link.zone.y + (link.card.middle if link.card else HEAD / 2)
+        if link.outer:
+            goal += 8
+        for at in range(level[link.source.id] - 1, level[link.zone.id] - 1, -1):
+            # Lane between column at + 1 and column at, then the way across.
+            lane = lanes[at]
+            lanes[at] += 1
+            if at > level[link.zone.id]:
+                column = columns[at]
+                gaps = [column[0].y - ZONE_GAP / 2]
+                gaps += [zone.y + zone.h + ZONE_GAP / 2 for zone in column]
+                nearest = min(range(len(gaps)), key=lambda g: abs(gaps[g] - y))
+                count = passing.get((at, nearest), 0)
+                passing[at, nearest] = count + 1
+                step = count % 5
+                y = gaps[nearest] + (step + 1) // 2 * 5 * (1 if step % 2 else -1)
             else:
-                stops.append((edge, edge.anchor(far)))
+                y = goal
+            route.append((lane, y))
+        turns[id(link)] = route
+    x = float(MARGIN)
+    gutters: dict[int, float] = {}
+    for at in range(len(columns) - 1, -1, -1):
+        width = max(zone.w for zone in columns[at])
+        for zone in columns[at]:
+            zone.x = x
+            for card in zone.cards:
+                card.w += width - zone.w
+            zone.w = width
+            _join(zone)
+        x += width
+        if at:
+            gutters[at - 1] = x + 14
+            x += 30 + LANE * lanes[at - 1]
+    for link in links:
+        source = link.source
+        path = f"M{source.x + source.w:g} {link.start:g}"
+        at = level[source.id] - 1
+        for lane, y in turns[id(link)]:
+            path += f"H{gutters[at] + LANE * lane:g}V{y:g}"
+            at -= 1
+        link.path = path + f"H{link.zone.x + (PAD if link.card else 0) - 1:g}"
+    return x
 
-        def lanes(points: list[tuple[Edge, float]]) -> dict[tuple[int, float], int]:
-            up = sorted((p for p in points if p[0].y < p[1]), key=lambda p: p[0].y)
-            down = sorted((p for p in points if p[0].y >= p[1]), key=lambda p: -p[0].y)
-            return {(id(e), y): at for at, (e, y) in enumerate([*up, *down])}
 
-        left, right = lanes(starts), lanes(stops)
-        label_x = x + 22 + LANE * len(starts)
-        width = max(edge.w for edge in edges)
-        finish = label_x + width + (22 + LANE * len(stops) if stops else 0)
-        for edge, y in starts:
-            lane = x + 14 + LANE * left[id(edge), y]
-            edge.path += f"M{x:g} {y:g}H{lane:g}V{edge.y:g}H{label_x:g}"
-        for edge, y in stops:
-            lane = finish - 14 - LANE * right[id(edge), y]
-            edge.path += f"M{label_x + width:g} {edge.y:g}H{lane:g}V{y:g}H{finish:g}"
-        for edge in edges:
-            edge.x, edge.w = label_x, width
-        return finish, max(edge.y + edge.height / 2 for edge in edges)
-
-
-def build_diagrams(report: Report) -> list[Diagram]:
+def build_diagram(report: Report) -> Diagram | None:
     table_map = report.table_map
-    if table_map is None:
-        return []
+    if table_map is None or not table_map.blocks:
+        return None
     tables = {table.id: table for table in table_map.tables}
     outer = {scope.id: scope.outer for scope in report.scopes}
     blocks = {block.id: _Block(report, block, tables) for block in table_map.blocks}
@@ -408,8 +505,19 @@ def build_diagrams(report: Report) -> list[Diagram]:
                 table = tables.get(found)
                 scope = outer.get(scope)
         blocks[reference.scope].place(reference, table)
-    diagrams = []
     for block in blocks.values():
         block.connect()
-        diagrams.append(block.layout())
-    return diagrams
+    by_name = _zones(list(blocks.values()))
+    zones = list(by_name.values())
+    links = _links(report, by_name)
+    _set_depths(zones, links)
+    for zone in zones:
+        _fill(zone)
+    columns = _place(zones, links)
+    # Zones took their final y; a line back to the same or a later column is
+    # only possible in a recursive query and is told in the panel instead.
+    level = {zone.id: at for at, column in enumerate(columns) for zone in column}
+    links = [link for link in links if level[link.source.id] > level[link.zone.id]]
+    width = _route(columns, links)
+    height = max(zone.y + zone.h for zone in zones) + ZONE_GAP / 2
+    return Diagram(zones, links, width + MARGIN, height + MARGIN)

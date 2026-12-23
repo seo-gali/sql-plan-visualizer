@@ -66,6 +66,8 @@ class MapBlock:
     name: str
     clause: str
     part: str = ""
+    # The first block of the same name; equal to `id` unless part of a UNION.
+    group: str = ""
 
 
 @dataclass
@@ -124,6 +126,8 @@ class SqlFlowNode:
     inputs: list[str]
     source: SourceRange | None = None
     basis: str = "STATIC"
+    # The query block (scope) this step belongs to.
+    block: str = ""
 
 
 @dataclass

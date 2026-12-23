@@ -236,6 +236,7 @@ def build_table_map(
     seen: Counter = Counter()
     for block in result.blocks:
         title = id(title_of[block.id])
+        block.group = first[title]
         if totals[title] > 1:
             seen[title] += 1
             block.part = f"{seen[title]}/{totals[title]}"

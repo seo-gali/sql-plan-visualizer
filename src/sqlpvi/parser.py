@@ -94,7 +94,7 @@ def ast_model(node: exp.Expression, dialect: str, counter=None) -> AstNode:
     return AstNode(
         id=f"ast-{next(counter)}",
         kind=type(node).__name__,
-        label=node.sql(dialect=dialect)[:160],
+        label=node.sql(dialect=dialect, comments=False)[:160],
         source=source_range(node),
         children=[ast_model(child, dialect, counter) for child in _operands(node)],
     )

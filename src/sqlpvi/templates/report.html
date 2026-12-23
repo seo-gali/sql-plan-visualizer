@@ -3,60 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{ js_hash }}'; style-src 'sha256-{{ css_hash }}'; img-src data:; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{ js_hash }}'; style-src 'sha256-{{ css_hash }}'; img-src data:; font-src data:; base-uri 'none'; form-action {% if editor %}'self'{% else %}'none'{% endif %}">
+  {# no-referrer would send the form with the origin "null", which the server refuses. #}<meta name="referrer" content="{% if editor %}same-origin{% else %}no-referrer{% endif %}">
   <link rel="icon" href="data:,">
-  <title>SQLPVI · {{ report.filename }}</title>
+  <title>SQLPVI{% if not editor %} · {{ title }}{% endif %}</title>
   <style>{{ css|safe }}</style>
 </head>
 <body>
-<a class="skip" href="#sql-source" data-i18n>Skip to SQL source</a>
+{% if report %}<a class="skip" href="#sql-source" data-i18n>Skip to SQL source</a>{% endif %}
 <header>
   <div class="brand">SQLPVI <span>SQL Plan Visualizer</span></div>
   <label class="language-picker" for="language">Language / 언어
     <select id="language"><option value="en">English</option><option value="ko">한국어</option></select>
   </label>
-  <h1>{{ report.filename }}</h1>
-  <p class="badges"><span data-i18n>{{ report.status }}</span><span data-i18n>{{ report.basis }}</span><span>{{ report.dialect }}</span></p>
+  {% if editor %}<h1 data-i18n>See how a query works</h1>{% else %}<h1>{{ title }}</h1>{% endif %}
+  {% if report and not editor %}<p class="badges"><span data-i18n>{{ report.status }}</span><span data-i18n>{{ report.basis }}</span><span>{{ report.dialect }}</span></p>{% endif %}
 </header>
 <main>
-  {% if diagrams %}
-  {% macro condition(item) %}<code class="map-full">{{ item.clause }} {{ item.text }}{% for query in item.queries %} <a href="#map-{{ query }}" data-i18n>Subquery ↓</a>{% endfor %}</code>{% endmacro %}
-  <section aria-labelledby="map-title">
-    <h2 id="map-title" data-i18n>Table Map</h2>
-    <p class="hint" data-i18n>Tables and columns written in the query. Select a table to see only its connections and its places in the SQL source.</p>
-    <div class="map-blocks">{% for diagram in diagrams %}{% set block = diagram.block %}
-    <figure class="map-block {{ block.kind|lower }}{% if diagram.wide %} wide{% endif %}" id="map-{{ block.id }}">
-      <figcaption><strong data-i18n>{% if block.kind == 'MAIN' %}Main query{% elif block.kind == 'CTE' %}CTE{% else %}Subquery{% endif %}</strong>{% if block.name %} <code>{{ block.name }}</code>{% endif %}{% if block.clause %} <code>{{ block.clause }}</code>{% endif %}{% if block.part %} <span>{{ block.part }}</span>{% endif %}<a class="map-jump" href="#sql-source" hidden data-i18n>Show in SQL source ↓</a></figcaption>
-      <div class="map-scroll" tabindex="0" role="group" aria-labelledby="map-title"><svg class="map" width="{{ (diagram.width * diagram.scale)|round|int }}" height="{{ (diagram.height * diagram.scale)|round|int }}" viewBox="0 0 {{ diagram.width|round|int }} {{ diagram.height|round|int }}">
-        {% for edge in diagram.edges %}<g class="map-edge" data-ends="{{ edge.left.id }} {{ edge.right.id }}"><path class="map-under" d="{{ edge.path }}"/><path d="{{ edge.path }}"/><rect x="{{ edge.x }}" y="{{ edge.y - edge.height / 2 }}" width="{{ edge.w }}" height="{{ edge.height }}" rx="8"/><text class="map-join" x="{{ edge.x + edge.w / 2 }}" y="{{ edge.y - edge.height / 2 + 16 }}">{{ edge.kind }}</text>{% for line in edge.lines %}<text x="{{ edge.x + edge.w / 2 }}" y="{{ edge.y - edge.height / 2 + 16 * loop.index + 16 }}">{{ line }}</text>{% endfor %}</g>
-        {% endfor %}{% for card in diagram.cards %}<g class="map-card {{ card.kind|lower }}" id="{{ card.id }}" tabindex="0" role="button" aria-pressed="false" aria-label="{{ card.table.name }}{% if card.table.alias %} {{ card.table.alias }}{% endif %}" data-ranges="{% for source in card.sources %}{{ key(source) }} {% endfor %}">
-          <rect class="map-box" x="{{ card.x }}" y="{{ card.y }}" width="{{ card.w }}" height="{{ card.h }}" rx="10"/><path class="map-head" d="M{{ card.x }} {{ card.y + 44 }}V{{ card.y + 10 }}q0 -10 10 -10H{{ card.x + card.w - 10 }}q10 0 10 10V{{ card.y + 44 }}z"/>
-          <text class="map-name" x="{{ card.x + 14 }}" y="{{ card.y + 20 }}">{{ card.title }}</text>{% if card.table.alias %}<text class="map-alias" x="{{ card.x + card.w - 14 }}" y="{{ card.y + 20 }}">{{ card.table.alias }}</text>{% endif %}
-          {% if card.table.reads and not card.outer %}<a href="#map-{{ card.table.reads }}"><text class="map-kind" x="{{ card.x + 14 }}" y="{{ card.y + 37 }}" data-i18n>{{ kinds[card.kind] }} ↓</text></a>{% else %}<text class="map-kind" x="{{ card.x + 14 }}" y="{{ card.y + 37 }}" data-i18n>{{ kinds[card.kind] }}</text>{% endif %}{% if card.join %}<text class="map-alias" x="{{ card.x + card.w - 14 }}" y="{{ card.y + 37 }}">{{ card.join }}</text>{% endif %}
-          {% for row in card.rows.values() %}<g class="linked map-row{% if row.joined %} joined{% endif %}" data-range="{{ key(row.source) }}"><rect x="{{ card.x + 6 }}" y="{{ card.y + row.y - 10 }}" width="{{ card.w - 12 }}" height="20" rx="4"/><text x="{{ card.x + 14 }}" y="{{ card.y + row.y + 4 }}">{{ row.name }}</text>{% if row.unconfirmed %}<text class="map-alias" x="{{ card.x + card.w - 14 }}" y="{{ card.y + row.y + 4 }}">?</text>{% endif %}</g>
-          {% endfor %}{% for clause, text, y in card.shown_filters %}<text class="map-clause" x="{{ card.x + 14 }}" y="{{ y }}">{{ clause }}</text><text class="map-filter" x="{{ card.x + 14 }}" y="{{ y + 15 }}">{{ text }}</text>
-          {% endfor %}</g>
-        {% endfor %}</svg></div>
-      {% if diagram.others %}<p class="map-note"><span data-i18n>Conditions not tied to one table or pair:</span> {% for item in diagram.others %}{{ condition(item) }}{% endfor %}</p>{% endif %}
-      {% if diagram.unplaced %}<p class="map-note"><span data-i18n>Columns whose table is not confirmed:</span> {% for name in diagram.unplaced %}<code>{{ name }}</code>{% endfor %}</p>{% endif %}
-      {% if diagram.edges or diagram.cards|selectattr("filters")|list %}<details><summary data-i18n>Connections and filters as text</summary><ul>{% for edge in diagram.edges %}<li><code>{{ edge.left.table.name }}{% if edge.left.table.alias %} {{ edge.left.table.alias }}{% endif %}</code> · <strong>{{ edge.kind }}</strong> · <code>{{ edge.right.table.name }}{% if edge.right.table.alias %} {{ edge.right.table.alias }}{% endif %}</code>{% for item in edge.conditions %}{{ condition(item) }}{% endfor %}</li>{% endfor %}{% for card in diagram.cards if card.filters %}<li><code>{{ card.table.name }}{% if card.table.alias %} {{ card.table.alias }}{% endif %}</code> · <span data-i18n>Filter</span>{% for item in card.filters %}{{ condition(item) }}{% endfor %}</li>{% endfor %}</ul></details>{% endif %}
-    </figure>{% endfor %}</div>
-    <p class="hint" data-i18n>Bold column: used to connect tables. "?": the column's table is not confirmed. JOIN name on a table: joined to all tables before it, with no single table confirmed.</p>
+  {% if editor %}
+  <section aria-labelledby="editor-title">
+    <h2 id="editor-title" data-i18n>Your query</h2>
+    <form id="editor" method="post" action="/#overview-title">
+      <textarea name="sql" id="editor-sql" rows="{{ 6 if report else [[editor.sql.count("\n") + 2, 8]|max, 18]|min }}" spellcheck="false" autocomplete="off" required aria-labelledby="editor-title">
+{{ editor.sql }}</textarea>
+      {% if editor.error %}<div class="editor-error" role="alert"><strong data-i18n>This query could not be analyzed. Check the syntax and the database type.</strong>{% if editor.place %}<p data-i18n="Check near {2} on line {0}, character {1}." data-args="{{ editor.place|tojson|forceescape }}">Check near {{ editor.place[2] }} on line {{ editor.place[0] }}, character {{ editor.place[1] }}.</p>{% endif %}<details><summary data-i18n>Error details</summary><code>{{ editor.error }}</code></details></div>{% endif %}
+      <div class="editor-actions"><label><span data-i18n>Database type</span> <select name="vendor">{% for value, label in [("postgres", "PostgreSQL"), ("mariadb", "MariaDB / MySQL"), ("sqlserver", "SQL Server")] %}<option value="{{ value }}"{% if value == editor.vendor %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <button type="button" id="editor-sample" data-i18n>Fill in an example</button><button type="submit" data-i18n>Analyze (Ctrl + Enter)</button></div>
+    </form>
+    <p class="hint" data-i18n>One SELECT query. The query is analyzed on this computer and never run on a database.</p>
   </section>
   {% endif %}
+  {% if report %}
+  <nav class="tabs" aria-label="Sections">{% for id, label, shown in [("overview", "Overview", true), ("map", "Table Map", diagram), ("flow", "SQL Flow", true), ("source", "SQL Source", true), ("references", "References", true), ("ast", "AST", true), ("plan", "Execution Plan", report.plan), ("metadata", "Database Metadata", report.metadata), ("recommendations", "Recommendations", report.recommendations)] if shown %}<a href="#{{ id }}-title" data-i18n>{{ label }}</a>{% endfor %}</nav>
+  <section class="overview" aria-labelledby="overview-title">
+    <h2 id="overview-title" data-i18n>Overview</h2>
+    {% set tables = report.table_map.tables|selectattr('kind', 'equalto', 'TABLE')|map(attribute='name')|unique|list if report.table_map else [] %}
+    <ul class="metrics"><li><strong>{{ tables|length }}</strong> <span data-i18n>Tables</span></li>{% if diagram %}<li><strong>{{ diagram.zones|map(attribute='block')|selectattr('kind', 'equalto', 'CTE')|list|length }}</strong> <span>CTE</span></li><li><strong>{{ diagram.zones|map(attribute='block')|selectattr('kind', 'equalto', 'SUBQUERY')|list|length }}</strong> <span data-i18n>Subqueries</span></li>{% endif %}<li><strong>{{ groups|map(attribute='steps')|map('length')|sum }}</strong> <span data-i18n>Steps</span></li></ul>
+    {% if tables %}<p class="names">{% for name in tables %}<code>{{ name }}</code>{% endfor %}</p>{% endif %}
+    {% if report.warnings|length > 3 %}<ul class="notes">{% for warning in report.warnings[3:] %}<li data-i18n>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+    <details class="small"><summary data-i18n>What this analysis does not check</summary><ul class="notes">{% for warning in report.warnings[:3] %}<li data-i18n>{{ warning }}</li>{% endfor %}</ul></details>
+  </section>
+  {% macro say(text, name, tag='span', attrs='') %}<{{ tag }} {{ attrs|safe }} data-i18n="{{ text }}" data-args="{{ [name]|tojson|forceescape }}">{{ text.replace('{0}', name|string) }}</{{ tag }}>{% endmacro %}
+  {% macro condition(item) %}<code>{{ item.clause }} {{ item.text }}</code>{% for query in item.queries %} <a href="#map-{{ groups_of[query] }}" data-i18n>Show subquery</a>{% endfor %}{% endmacro %}
+  {% macro named(table) %}<code>{{ table.name }}{% if table.alias %} {{ table.alias }}{% endif %}</code>{% endmacro %}
+  {% macro zone_title(block, tag, attrs='') %}{% if block.kind == 'MAIN' %}<{{ tag }} {{ attrs|safe }} data-i18n>Main query</{{ tag }}>{% elif block.kind == 'CTE' %}{{ say('CTE {0}', block.name, tag, attrs) }}{% elif block.name %}{{ say('Subquery {0}', block.name, tag, attrs) }}{% else %}{{ say('Subquery {0}', block.clause, tag, attrs) }}{% endif %}{% endmacro %}
+  {% if diagram %}
+  <section aria-labelledby="map-title">
+    <h2 id="map-title" data-i18n>Table Map</h2>
+    <div class="map-layout{% if diagram.width * 1.15 > 1235 %} wide{% endif %}">
+      <div class="map-scroll" tabindex="0" role="group" aria-labelledby="map-title"><svg class="map" viewBox="0 0 {{ diagram.width|round|int }} {{ diagram.height|round|int }}" width="{{ (diagram.width * 1.15)|round|int }}">
+        <defs><marker id="map-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="map-arrow-on" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+        {% for zone in diagram.zones %}<g class="map-zone {{ zone.block.kind|lower }}" id="{{ zone.id }}" tabindex="0" role="button" aria-pressed="false" aria-label="{{ zone.block.kind }} {{ zone.block.name or zone.block.clause }}"><rect x="{{ zone.x }}" y="{{ zone.y }}" width="{{ zone.w }}" height="{{ zone.h }}" rx="12"/>{{ zone_title(zone.block, 'text', 'x="%s" y="%s"' % (zone.x + 12, zone.y + 22)) }}{% for y in zone.dividers %}<text class="map-part" x="{{ zone.x + 12 }}" y="{{ zone.y + y + 11 }}">UNION</text>{% endfor %}</g>
+        {% endfor %}{% for link in diagram.links %}<g class="map-link{% if link.outer %} outer-ref{% endif %}" data-ends="{{ link.source.id }} {{ link.target }}"><path class="map-under" d="{{ link.path }}"/><path d="{{ link.path }}"{% if not link.outer %} marker-end="url(#map-arrow)"{% endif %}/></g>
+        {% endfor %}{% for zone in diagram.zones %}<g transform="translate({{ zone.x }} {{ zone.y }})">{% for edge in zone.edges %}<path class="map-edge{% if edge.keeps_unmatched %} outer{% endif %}" d="{{ edge.path }}" data-ends="{{ edge.left.id }} {{ edge.right.id }}"/>{% endfor %}{% for card in zone.cards %}<g class="map-card {{ card.table.kind|lower }}" id="{{ card.id }}" data-zone="{{ zone.id }}" tabindex="0" role="button" aria-pressed="false" aria-label="{{ card.table.name }}{% if card.table.alias %} {{ card.table.alias }}{% endif %}" data-ranges="{% for source in card.sources %}{{ key(source) }} {% endfor %}"><rect class="map-box" x="{{ card.x }}" y="{{ card.y }}" width="{{ card.w }}" height="{{ card.h }}" rx="8"/><rect class="map-bar" x="{{ card.x }}" y="{{ card.y + 7 }}" width="4" height="{{ card.h - 14 }}" rx="2"/><text class="map-name" x="{{ card.x + 13 }}" y="{{ card.y + 18 }}">{{ card.title }}</text>{% if card.table.alias %}<text class="map-alias" x="{{ card.x + card.w - 10 }}" y="{{ card.y + 18 }}">{{ card.table.alias }}</text>{% endif %}{% if card.filters %}{{ say('Filters {0}', card.filters|length, 'text', 'class="map-sub" x="%s" y="%s"' % (card.x + 13, card.y + 33)) }}{% else %}{{ say('Columns {0}', card.rows|length, 'text', 'class="map-sub" x="%s" y="%s"' % (card.x + 13, card.y + 33)) }}{% endif %}</g>{% endfor %}</g>
+        {% endfor %}</svg></div>
+      <aside class="map-panel" id="map-panel" aria-live="polite">
+        <div data-for=""><h3 data-i18n>How to read this</h3>
+          <p data-i18n>Select a table to see what it joins and which columns and conditions it uses.</p>
+          <ul class="legend"><li><svg viewBox="0 0 34 10" aria-hidden="true"><path class="map-edge" d="M1 5H33"/></svg><span data-i18n>JOIN</span></li><li><svg viewBox="0 0 34 10" aria-hidden="true"><path class="map-edge outer" d="M1 5H33"/></svg><span data-i18n>LEFT, RIGHT, or FULL JOIN (rows without a match stay)</span></li><li><svg viewBox="0 0 34 10" aria-hidden="true"><g class="map-link"><path d="M1 5H31" marker-end="url(#map-arrow)"/></g></svg><span data-i18n>A CTE or subquery used elsewhere</span></li><li><svg viewBox="0 0 34 10" aria-hidden="true"><g class="map-link outer-ref"><path d="M1 5H33"/></g></svg><span data-i18n>Reads a value of the outer query</span></li></ul></div>
+        {% for zone in diagram.zones %}<div data-for="{{ zone.id }}" hidden>{{ zone_title(zone.block, 'h3') }}
+          <h4 data-i18n>Tables inside</h4><ul>{% for card in zone.cards %}<li><a href="#{{ card.id }}">{{ named(card.table) }}</a></li>{% endfor %}</ul>
+          {% for link in diagram.links if link.source is sameas zone %}{% if loop.first %}<h4 data-i18n>Used in</h4><ul>{% endif %}<li class="inline"><a href="#{{ link.zone.id }}">{{ zone_title(link.zone.block, 'span') }}</a>{% if link.card %} ({{ named(link.card.table) }}){% endif %}{% if link.outer %} <span data-i18n>Reads a value of the outer query</span>{% endif %}</li>{% if loop.last %}</ul>{% endif %}{% endfor %}
+          {% if zone.others %}<h4 data-i18n>Conditions not tied to one table or pair:</h4><ul>{% for item in zone.others %}<li>{{ condition(item) }}</li>{% endfor %}</ul>{% endif %}
+          {% if zone.unplaced %}<h4 data-i18n>Columns whose table is not confirmed:</h4><p>{% for name in zone.unplaced %}<code>{{ name }}</code> {% endfor %}</p>{% endif %}</div>
+        {% for part in zone.parts %}{% for card in part.cards.values() if not card.outer %}<div data-for="{{ card.id }}" hidden><h3>{{ named(card.table) }}</h3>
+          <p>{% if card.table.reads and groups_of[card.table.reads] != part.block.group %}<a href="#map-{{ groups_of[card.table.reads] }}" data-i18n>Show where it is made</a>{% elif card.table.reads %}<span data-i18n>Reads its own earlier result (recursive)</span>{% else %}<span data-i18n>{{ kinds[card.table.kind] }}</span>{% endif %}{% if card.sources %} · <a class="map-jump" href="#sql-source" data-i18n>Show in SQL source</a>{% endif %}</p>
+          {% if card.join %}<p>{{ card.join }}: <span data-i18n>joined to all tables before it, with no single table confirmed</span></p>{% endif %}
+          {% for edge in links_of(card) %}{% if loop.first %}<h4 data-i18n>Connections</h4><ul>{% endif %}{% set other = edge.right if edge.left.id == card.id else edge.left %}<li><strong>{{ edge.kind }}</strong> <a href="#{{ other.id }}">{{ named(other.table) }}</a>{% for item in edge.conditions %}{{ condition(item) }}{% endfor %}</li>{% if loop.last %}</ul>{% endif %}{% endfor %}
+          {% if card.filters %}<h4 data-i18n>Filters</h4><ul>{% for item in card.filters %}<li>{{ condition(item) }}</li>{% endfor %}</ul>{% endif %}
+          {% if card.rows %}<h4 data-i18n>Columns used</h4><p class="names">{% for row in card.rows.values() %}<code class="{% if row.joined %}joined{% endif %}">{{ row.name }}{% if row.unconfirmed %} ?{% endif %}</code>{% endfor %}</p>{% if card.rows.values()|selectattr('unconfirmed')|list %}<p class="hint" data-i18n>"?": the column's table is not confirmed.</p>{% endif %}{% endif %}</div>
+        {% endfor %}{% endfor %}{% endfor %}
+      </aside>
+    </div>
+  </section>
+  {% endif %}
+  <section aria-labelledby="flow-title">
+    <details class="fold" open><summary><h2 id="flow-title" data-i18n>SQL Flow</h2></summary>
+    <p class="hint" data-i18n>How the query builds its result, step by step from top to bottom. The database may run it in a different order.</p>
+    {% for group in groups %}{% set block = group.block %}<details class="fold flow-group {{ block.kind|lower if block else 'combine' }}"{% if not block or block.kind == 'MAIN' %} open{% endif %}>
+      <summary><h3>{% if not block and group.steps[0].node.operation in ('Union', 'Intersect', 'Except') %}<span data-i18n>Combine results</span>{% elif not block and not group.steps[-1].final %}<span data-i18n>Make a value used below</span>{% elif not block or (block.kind == 'MAIN' and not block.part) %}<span data-i18n>Make the final result</span>{% elif block.kind == 'MAIN' %}<span data-i18n>Main query</span>{% elif block.kind == 'CTE' %}{{ say('Make {0} (CTE)', block.name) }}{% elif block.name %}{{ say('Make {0} (subquery)', block.name) }}{% else %}{{ say('Look in {0} (subquery)', group.tables) }} <code>{{ block.clause }}</code>{% endif %}{% if block and block.part %} {{ block.part }}{% endif %}</h3> {{ say('{0} steps', group.steps|length, attrs='class="count"') }}</summary>
+      {% if group.compares_outer %}<p class="hint" data-i18n>Compared with each row of the outer query.</p>{% endif %}
+      <ol class="flow-nodes">{% for step in group.steps %}{% set node = step.node %}<li id="{{ node.id }}" class="linked flow-node" data-range="{{ key(node.source) }}" tabindex="0">
+        <span class="flow-number">{{ step.number }}</span>
+        <div class="flow-what">{% for id in step.merged %}<i id="{{ id }}"></i>{% endfor %}<strong data-i18n>{% if node.operation == 'CTE' %}CTE result{% elif node.operation == 'Subquery' %}Subquery result{% else %}{{ node.operation }}{% endif %}</strong>{% for text, name in step.notes %}{{ say(text, name) }}{% endfor %}{% if step.text %}{{ say(step.text, step.name) }}{% endif %}</div>
+        <div class="flow-detail"><code>{{ node.detail }}</code>{% if step.inputs %}<small><span data-i18n>Continues from step</span> {{ step.inputs|join(', ') }}</small>{% endif %}{% if step.final %}<small class="flow-final" data-i18n>Final result</small>{% endif %}</div>
+      </li>{% endfor %}</ol>
+    </details>{% endfor %}
+    </details>
+  </section>
   <section aria-labelledby="source-title">
-    <h2 id="source-title" data-i18n>SQL Source</h2>
+    <details class="fold"><summary><h2 id="source-title" data-i18n>SQL Source</h2></summary>
     <p class="hint" data-i18n>Hover or focus a token to highlight its references and tree nodes.</p>
     <pre id="sql-source" tabindex="0"><code>{% for text, range in chunks %}{% if range %}<span id="{{ range }}" class="linked token" data-range="{{ range }}" tabindex="0">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}</code></pre>
-  </section>
-  <section aria-labelledby="overview-title">
-    <h2 id="overview-title" data-i18n>Overview</h2>
-    <div class="metrics"><p><strong>{{ report.references|length }}</strong> <span data-i18n>References</span></p><p><strong>{{ report.flow.nodes|length }}</strong> <span data-i18n>SQL Flow nodes</span></p></div>
-    <ul class="notes">{% for warning in report.warnings %}<li data-i18n>{{ warning }}</li>{% endfor %}</ul>
+    </details>
   </section>
   <section aria-labelledby="references-title">
-    <h2 id="references-title" data-i18n>References</h2>
+    <details class="fold"><summary><h2 id="references-title" data-i18n>References</h2> <span class="count">{{ report.references|length }}</span></summary>
     <div class="table-scroll"><table>
       <caption data-i18n>Source binding status; database object existence is not checked in static mode.</caption>
       <thead><tr><th scope="col" data-i18n>Reference</th><th scope="col" data-i18n>Kind / Alias</th><th scope="col" data-i18n>Scope</th><th scope="col" data-i18n>Status</th><th scope="col" data-i18n>Basis / Candidates</th></tr></thead>
@@ -68,27 +110,18 @@
         </tr>
       {% else %}<tr><td colspan="5" data-i18n>No explicit table or column references.</td></tr>{% endfor %}</tbody>
     </table></div>
+    </details>
   </section>
-  <div class="columns">
     <section aria-labelledby="ast-title">
-      <h2 id="ast-title">AST</h2>
+    <details class="fold"><summary><h2 id="ast-title" data-i18n>AST</h2></summary>
+      <p class="hint" data-i18n>The query split into its grammar parts, as the parser read it. Useful for checking how the SQL was interpreted; not needed to understand the result.</p>
       {% macro tree(node) %}
         <li>{% if node.children %}<details{% if node.id == report.ast.id %} open{% endif %}><summary class="linked" data-range="{{ key(node.source) }}"><strong>{{ node.kind }}</strong> <code>{{ node.label }}</code></summary><ul>{% for child in node.children %}{{ tree(child) }}{% endfor %}</ul></details>
         {% else %}<span class="linked ast-leaf" data-range="{{ key(node.source) }}" tabindex="0"><strong>{{ node.kind }}</strong> <code>{{ node.label }}</code></span>{% endif %}</li>
       {% endmacro %}
       <ul class="ast-tree">{{ tree(report.ast) }}</ul>
+    </details>
     </section>
-    <section aria-labelledby="flow-title">
-      <h2 id="flow-title">SQL Flow</h2>
-      <p class="hint" data-i18n>SQL structure · STATIC · This is not a database execution plan.</p>
-      <div id="flow-diagram"><svg id="flow-edges" aria-hidden="true"></svg><ol class="flow-nodes">
-        {% for node in report.flow.nodes %}<li id="{{ node.id }}" class="linked flow-node" data-range="{{ key(node.source) }}" data-inputs="{{ node.inputs|join(' ') }}" tabindex="0">
-          <strong data-i18n>{{ node.operation }}</strong>{% if node.id == report.flow.root %} <span class="hint" data-i18n>output</span>{% endif %}<code>{{ node.detail }}</code>
-          {% if node.inputs %}<small><span data-i18n>Inputs:</span> {% for input in node.inputs %}<a href="#{{ input }}">{{ input }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</small>{% endif %}
-        </li>{% endfor %}
-      </ol></div>
-    </section>
-  </div>
   {% if report.plan %}
   <section aria-labelledby="plan-title">
     <h2 id="plan-title" data-i18n>Execution Plan</h2>
@@ -127,6 +160,7 @@
     </article>
     {% endfor %}
   </section>
+  {% endif %}
   {% endif %}
 </main>
 <footer data-i18n>SQLPVI · Evidence before assumptions · Input SQL is preserved.</footer>
