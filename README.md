@@ -266,13 +266,8 @@ uv --cache-dir .uv-cache run --no-dev sqlpvi analyze fixtures/sql/join.sql --for
 - pymssql 설치·Lock 갱신 이력: [Phase 9 기록](docs/phase9-sqlserver.md#실패와-수정).
 - `--no-sync` 적용 조건: 필요한 패키지와 버전이 확인된 기존 환경.
 
-저장소 폴더를 옮긴 환경: 기존 `.venv`의 옛 경로 참조로 `sqlpvi`·`pytest` 명령이 메시지 없이 종료 코드 1로 끝나는 문제.
-재설치 전의 실행 방법:
-
-```powershell
-$env:PYTHONPATH = "$PWD\src"
-uv --cache-dir .uv-cache run --no-sync python -m sqlpvi analyze fixtures/sql/join.sql
-```
+저장소 폴더를 옮긴 환경: `.venv`의 옛 경로 참조로 `sqlpvi`·`pytest` 명령이 메시지 없이 종료 코드 1로 끝나는 문제.
+해결: `.venv` 재설치. 실행한 명령과 해시 대조 절차: [인수인계 기록](docs/handover-codex-2026-12-23.md#2-실행-방법).
 
 ### DB별 선택 설치
 
@@ -435,7 +430,7 @@ XML 안전성: Namespace 확인과 DTD·Entity 거부.
 
 ```powershell
 uv --cache-dir .uv-cache sync --locked
-uv --cache-dir .uv-cache run --no-sync pytest tests -m 'not integration' -q --basetemp artifacts/pytest-core -p no:cacheprovider --tb=short
+uv --cache-dir .uv-cache run --no-sync python -m pytest tests -m 'not integration' -q --basetemp artifacts/pytest-core -p no:cacheprovider --tb=short
 uv --cache-dir .uv-cache run --no-sync ruff check src tests
 uv --cache-dir .uv-cache run --no-sync ruff format --check src tests
 ```
@@ -458,7 +453,7 @@ $env:SQLPVI_TEST_POSTGRES_URL = 'postgresql://sqlpvi_reader@127.0.0.1:55432/sqlp
 $env:SQLPVI_TEST_MARIADB_URL = 'mariadb://sqlpvi_reader@127.0.0.1:53306/sqlpvi'
 $env:SQLPVI_TEST_SQLSERVER_URL = 'sqlserver://sqlpvi_reader:Sqlpvi-Fixture-2026!@127.0.0.1:14330/sqlpvi'
 uv --cache-dir .uv-cache --offline lock --check
-uv --cache-dir .uv-cache run --no-sync pytest tests -q --basetemp artifacts/pytest-current -p no:cacheprovider --tb=short
+uv --cache-dir .uv-cache run --no-sync python -m pytest tests -q --basetemp artifacts/pytest-current -p no:cacheprovider --tb=short
 uv --cache-dir .uv-cache run --no-sync ruff check .
 uv --cache-dir .uv-cache run --no-sync ruff format --check .
 ```

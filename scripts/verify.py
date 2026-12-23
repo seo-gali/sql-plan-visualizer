@@ -9,7 +9,7 @@ import socket
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
@@ -53,7 +53,7 @@ def match_file(path, expected):
 
 def run_command(command, log, *, env=None, private=False):
     try:
-        result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90)
+        result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90, check=False)
     except subprocess.TimeoutExpired:
         raise CheckFailed(f"{log.stem}: timed out") from None
     if private:
@@ -168,7 +168,7 @@ def check_published(out, names):
             raise CheckFailed(f"Use an HTML path relative to docs/: {name}")
         blob = subprocess.run(
             ["git", "cat-file", "blob", f"{revision}:docs/{name}"],
-            cwd=ROOT, capture_output=True, timeout=10,
+            cwd=ROOT, capture_output=True, timeout=10, check=False,
         )
         if blob.returncode:
             raise CheckFailed(f"File absent in the current commit: docs/{name}")
@@ -204,7 +204,7 @@ def main():
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--published-file", action="append", default=[])
     args = parser.parse_args()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     try:
         args.output_root.mkdir(exist_ok=True, parents=True)
         out = Path(tempfile.mkdtemp(prefix=f"{stamp}-{args.scope.lower()}-", dir=args.output_root)).resolve()

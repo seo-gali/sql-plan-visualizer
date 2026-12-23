@@ -107,6 +107,7 @@ const korean = {
   "Inputs:": "입력:",
   "Execution Plan": "실행 계획",
   "Estimated rows:": "예상 행 수:",
+  "No statistics": "통계 없음",
   "Cost:": "비용:",
   "SQLPVI · Evidence before assumptions · Input SQL is preserved.": "SQLPVI · 근거를 바탕으로 분석합니다 · 입력 SQL은 변경하지 않습니다."
 };

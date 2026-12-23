@@ -113,7 +113,7 @@ class RelationMetadata:
     relation: str
     schema: str
     name: str
-    estimated_rows: float
+    estimated_rows: float | None
     columns: list[ColumnMetadata]
     indexes: dict[str, str]
     basis: str = "DATABASE"

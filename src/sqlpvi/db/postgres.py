@@ -122,15 +122,19 @@ def collect_postgres(
                             WHEN c.relkind = 'S' THEN has_sequence_privilege(
                                 c.oid, 'USAGE, UPDATE, SELECT WITH GRANT OPTION'
                             )
+                            -- MAINTAIN exists only in PostgreSQL 17 and later.
+                            WHEN c.relkind IN ('r', 'p', 'v', 'm', 'f')
+                                AND current_setting('server_version_num')::integer >= 170000
+                                AND has_table_privilege(c.oid, 'MAINTAIN') THEN true
                             -- PUBLIC can UPDATE this view by default; it only acts as SET.
                             WHEN c.oid = 'pg_catalog.pg_settings'::pg_catalog.regclass THEN
                                 has_table_privilege(c.oid,
-                                    'INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN, SELECT WITH GRANT OPTION, UPDATE WITH GRANT OPTION')
+                                    'INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER, SELECT WITH GRANT OPTION, UPDATE WITH GRANT OPTION')
                                 OR has_any_column_privilege(c.oid,
                                     'INSERT, REFERENCES, SELECT WITH GRANT OPTION, UPDATE WITH GRANT OPTION')
                             WHEN c.relkind IN ('r', 'p', 'v', 'm', 'f') THEN
                                 has_table_privilege(c.oid,
-                                    'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN, SELECT WITH GRANT OPTION')
+                                    'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, SELECT WITH GRANT OPTION')
                                 OR has_any_column_privilege(c.oid,
                                     'INSERT, UPDATE, REFERENCES, SELECT WITH GRANT OPTION')
                             ELSE false

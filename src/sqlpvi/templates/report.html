@@ -76,7 +76,7 @@
   {% if report.metadata %}
   <section aria-labelledby="metadata-title">
     <h2 id="metadata-title" data-i18n>Database Metadata</h2>
-    {% for relation in report.metadata %}<details><summary>{{ relation.schema }}.{{ relation.name }} · DATABASE · <span data-i18n>Estimated rows:</span> {{ relation.estimated_rows }}</summary>
+    {% for relation in report.metadata %}<details><summary>{{ relation.schema }}.{{ relation.name }} · DATABASE · <span data-i18n>Estimated rows:</span> {% if relation.estimated_rows is none %}<span data-i18n>No statistics</span>{% else %}{{ relation.estimated_rows }}{% endif %}</summary>
       <div class="table-scroll"><table><thead><tr><th data-i18n>Column</th><th data-i18n>Data type</th><th data-i18n>Nullable</th><th data-i18n>Null fraction</th><th data-i18n>Distinct estimate</th></tr></thead><tbody>{% for column in relation.columns %}<tr><td>{{ column.name }}</td><td>{{ column.data_type }}</td><td>{{ column.nullable }}</td><td>{{ column.null_fraction }}</td><td>{{ column.distinct_estimate }}</td></tr>{% endfor %}</tbody></table></div>
       <h3 data-i18n>Indexes</h3><ul>{% for name, definition in relation.indexes.items() %}<li><strong>{{ name }}</strong><code>{{ definition }}</code></li>{% else %}<li data-i18n>No indexes visible.</li>{% endfor %}</ul>
     </details>{% endfor %}

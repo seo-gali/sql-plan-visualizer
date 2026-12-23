@@ -60,7 +60,7 @@ def enrich_postgres(report: Report, connection) -> None:
                     relation,
                     schema,
                     name,
-                    rows,
+                    None if rows < 0 else rows,
                     [ColumnMetadata(*column) for column in columns],
                     dict(indexes),
                 )
