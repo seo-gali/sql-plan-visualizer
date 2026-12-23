@@ -4,6 +4,7 @@ from itertools import count
 
 import sqlglot
 from sqlglot import exp
+from sqlglot.dialects.dialect import Dialect, NormalizationStrategy
 from sqlglot.errors import ErrorLevel, ParseError, TokenError
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 
@@ -27,7 +28,17 @@ def parse_sql(sql: str, dialect: str) -> exp.Query:
         raise AnalysisError("SQL_INPUT_ERROR: provide exactly one SQL statement")
     if not isinstance(statements[0], exp.Query):
         raise AnalysisError("SQL_UNSUPPORTED: only query statements are supported")
-    return normalize_identifiers(statements[0], dialect=dialect)
+    return statements[0]
+
+
+def fold_names(ast: exp.Query, dialect: str) -> list[tuple[exp.Identifier, str]]:
+    """Normalize names for matching; return those the DBMS itself never rewrites."""
+    strategy = Dialect.get_or_raise(dialect).normalization_strategy
+    written = []
+    if strategy is NormalizationStrategy.CASE_INSENSITIVE:
+        written = [(node, node.name) for node in ast.find_all(exp.Identifier)]
+    normalize_identifiers(ast, dialect=dialect)
+    return written
 
 
 def source_range(node: exp.Expression) -> SourceRange | None:
@@ -37,7 +48,44 @@ def source_range(node: exp.Expression) -> SourceRange | None:
     meta = leaf.meta
     if not all(key in meta for key in ("start", "end", "line", "col")):
         return None
-    return SourceRange(meta["start"], meta["end"] + 1, meta["line"], meta["col"])
+    # The parser reports the column where the token ends. A token that spans lines
+    # has no start column here, so it keeps the reported position.
+    column = meta["col"] - (meta["end"] - meta["start"])
+    return SourceRange(
+        meta["start"],
+        meta["end"] + 1,
+        meta["line"],
+        column if column > 0 else meta["col"],
+    )
+
+
+def _options(node: exp.Expression) -> dict[str, object]:
+    return {
+        key: value
+        for key, value in node.args.items()
+        if value and not isinstance(value, (exp.Expression, list))
+    }
+
+
+def _operands(node: exp.Expression) -> list[exp.Expression]:
+    """a AND b AND c is one node with three operands, however long the chain is."""
+    children = list(node.iter_expressions())
+    if not isinstance(
+        node, (exp.Connector, exp.SetOperation, exp.DPipe, exp.Add, exp.Mul)
+    ):
+        return children
+    options = _options(node)
+    rest = [child for child in children if child is not node.this]
+    operands = []
+    left = node.this
+    while (
+        type(left) is type(node)
+        and _options(left) == options
+        and len(list(left.iter_expressions())) == 2
+    ):
+        operands.append(left.expression)
+        left = left.this
+    return [left, *reversed(operands), *rest]
 
 
 def ast_model(node: exp.Expression, dialect: str, counter=None) -> AstNode:
@@ -48,7 +96,5 @@ def ast_model(node: exp.Expression, dialect: str, counter=None) -> AstNode:
         kind=type(node).__name__,
         label=node.sql(dialect=dialect)[:160],
         source=source_range(node),
-        children=[
-            ast_model(child, dialect, counter) for child in node.iter_expressions()
-        ],
+        children=[ast_model(child, dialect, counter) for child in _operands(node)],
     )

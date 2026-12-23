@@ -89,7 +89,7 @@ DBMS Optimizer의 재구현·흉내 금지.
 | 모델 | 기준 |
 | --- | --- |
 | SQL Flow | SQL 구조의 표현, `Logical Plan` 명칭 사용 금지 |
-| SqlFlow / SqlFlowNode | Scan·Project·Filter·Join·Aggregate·Window·Sort·Distinct·Limit·Offset·CTE·Subquery·집합 연산 표현 |
+| SqlFlow / SqlFlowNode | Scan·Project·Filter·Join·Aggregate·Window·Sort·Distinct·Limit·Offset·CTE·Subquery·집합 연산·데이터 변경 CTE 표현 |
 | Column Reference | 확정 근거 부족 시 AMBIGUOUS·UNRESOLVED 유지 |
 | Source Mapping | 실제 SQLGlot의 line·col·start·end Metadata 검증 |
 

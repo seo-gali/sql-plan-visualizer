@@ -1,7 +1,17 @@
 """Catalog evidence can strengthen bindings; incomplete evidence cannot."""
 
 from sqlpvi.db.safety import DatabaseError
-from sqlpvi.models import ColumnMetadata, RelationMetadata, Report
+from sqlpvi.models import (
+    ColumnMetadata,
+    QueryScope,
+    Reference,
+    RelationMetadata,
+    Report,
+    SharedColumns,
+)
+
+# Every PostgreSQL table has these, and pg_attribute lists them separately.
+SYSTEM_COLUMNS = {"ctid", "xmin", "xmax", "cmin", "cmax", "tableoid"}
 
 
 def enrich_postgres(report: Report, connection) -> None:
@@ -55,48 +65,82 @@ def enrich_postgres(report: Report, connection) -> None:
                     dict(indexes),
                 )
                 report.metadata.append(evidence)
-                known[relation] = {column.name for column in evidence.columns}
+                known[relation] = SYSTEM_COLUMNS | {
+                    column.name for column in evidence.columns
+                }
         except psycopg.Error:
             report.warnings.append(f"Metadata unavailable for {relation}.")
     bind_catalog(report, known)
     report.warnings.append("Catalog statistics are estimates and may be stale.")
 
 
+def _is_one_column(matches: list[str], shared: list[SharedColumns], name: str) -> bool:
+    """Whether joins with USING or NATURAL merge every match into one column."""
+    groups = [{label} for label in matches]
+    for join in shared:
+        if join.names is not None and name not in join.names:
+            continue
+        left = [group for group in groups if group & set(join.left)]
+        right = [group for group in groups if group & set(join.right)]
+        if len(left) == len(right) == 1:
+            groups.remove(right[0])
+            left[0].update(right[0])
+    return len(groups) == 1
+
+
+def _catalog_verdict(
+    reference: Reference, scopes: dict[str, QueryScope], known: dict[str, set[str]]
+) -> tuple[str, list[str]] | None:
+    """Follow SQL name lookup outwards; None means the evidence is incomplete."""
+    if reference.qualifier and not reference.candidates:
+        return None
+    name = reference.name
+    checked = False
+    whole_row = False
+    scope = scopes.get(reference.scope)
+    while scope is not None:
+        relations = scope.relations
+        if reference.qualifier or scope.id == reference.scope:
+            relations = {
+                label: relation
+                for label, relation in relations.items()
+                if label in reference.candidates
+            }
+        if any(relation not in known for relation in relations.values()):
+            return None
+        checked = checked or bool(relations)
+        matches = sorted(
+            label for label, relation in relations.items() if name in known[relation]
+        )
+        if matches:
+            one = _is_one_column(matches, scope.shared, name)
+            return "RESOLVED" if one else "AMBIGUOUS", matches
+        if reference.qualifier:
+            if relations:
+                break
+        else:
+            whole_row = whole_row or name in relations
+            if reference.select_item and scope.id == reference.scope:
+                return "RESOLVED", ["SELECT list"]
+        scope = scopes.get(scope.outer)
+    if whole_row:
+        return "RESOLVED", [name]
+    return ("UNRESOLVED", []) if checked else None
+
+
 def bind_catalog(report: Report, known: dict[str, set[str]]) -> None:
     original = {reference.id: reference for reference in report.static_references}
+    scopes = {scope.id: scope for scope in report.scopes}
     for reference in report.references:
         static = original[reference.id]
         reference.candidates = list(static.candidates)
         reference.status = static.status
         reference.basis = static.basis
-    sources = {}
-    for reference in report.references:
-        if reference.kind == "TABLE" and reference.relation:
-            sources[(reference.scope, reference.alias or reference.name)] = (
-                reference.relation
-            )
+        if reference.kind == "TABLE":
             if reference.relation in known:
                 reference.basis = "DATABASE"
-    for reference in report.references:
-        if reference.kind != "COLUMN" or not reference.candidates:
             continue
-        candidates = {
-            alias: sources.get((reference.scope, alias))
-            for alias in reference.candidates
-        }
-        if any(relation not in known for relation in candidates.values()):
-            continue
-        matches = sorted(
-            alias
-            for alias, relation in candidates.items()
-            if reference.name in known[relation]
-        )
-        reference.candidates = matches
-        reference.status = (
-            "RESOLVED"
-            if len(matches) == 1
-            else "AMBIGUOUS"
-            if matches
-            else "UNRESOLVED"
-        )
-        reference.basis = "DATABASE"
+        verdict = _catalog_verdict(reference, scopes, known)
+        if verdict is not None:
+            reference.status, reference.candidates = verdict
+            reference.basis = "DATABASE"

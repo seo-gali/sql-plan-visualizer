@@ -25,9 +25,7 @@ def collect_database(
 ) -> ExecutionPlan:
     if vendor not in VENDOR_DIALECTS:
         raise DatabaseError("DATABASE_CONFIG_ERROR: unsupported vendor")
-    if report.dialect != VENDOR_DIALECTS[vendor] and not (
-        vendor == "postgres" and report.dialect == "postgresql"
-    ):
+    if report.dialect != VENDOR_DIALECTS[vendor]:
         raise DatabaseError("DATABASE_CONFIG_ERROR: vendor and dialect do not match")
     if vendor == "sqlserver":
         if runtime:

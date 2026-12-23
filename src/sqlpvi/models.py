@@ -34,6 +34,27 @@ class Reference:
     candidates: list[str] = field(default_factory=list)
     basis: str = "STATIC"
     relation: str | None = None
+    # A GROUP BY name that a SELECT item also has.
+    select_item: bool = False
+
+
+@dataclass
+class SharedColumns:
+    """Columns a USING or NATURAL join (names is None) exposes once."""
+
+    names: list[str] | None
+    left: list[str]
+    right: list[str]
+
+
+@dataclass
+class QueryScope:
+    """What an unqualified name can bind to; `outer` is searched next."""
+
+    id: str
+    outer: str | None
+    relations: dict[str, str | None]
+    shared: list[SharedColumns] = field(default_factory=list)
 
 
 @dataclass
@@ -133,6 +154,7 @@ class Report:
     plan: ExecutionPlan | None = None
     metadata: list[RelationMetadata] = field(default_factory=list)
     recommendations: list[Recommendation] = field(default_factory=list)
+    scopes: list[QueryScope] = field(default_factory=list)
     static_references: list[Reference] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:

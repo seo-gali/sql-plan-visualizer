@@ -1,6 +1,7 @@
 """Command line entry point; analysis lives in the core."""
 
 import argparse
+import io
 import json
 import sys
 from dataclasses import asdict
@@ -15,6 +16,8 @@ from sqlpvi.recommend import recommend
 from sqlpvi.render import render_html
 
 MAX_SQL_BYTES = 1024 * 1024
+# SQLGlot parses recursively; Python's default stops at about 45 nested parentheses.
+RECURSION_LIMIT = 10_000
 
 
 def _read_sql_bytes(path: Path) -> bytes:
@@ -26,6 +29,10 @@ def _read_sql_bytes(path: Path) -> bytes:
 
 
 def main() -> int:
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), RECURSION_LIMIT))
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # A file name outside the console code page must not fail a finished report.
+        sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(prog="sqlpvi")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("analyze", help="Analyze one SQL query")
@@ -117,7 +124,12 @@ def _analyze_once(args: argparse.Namespace) -> int:
         result = (
             render_html(report)
             if args.format == "html"
-            else json.dumps(asdict(report), ensure_ascii=False, indent=2)
+            else json.dumps(
+                asdict(report),
+                # A pipe uses the system code page; \u escapes survive any of them.
+                ensure_ascii=output is None and not sys.stdout.isatty(),
+                indent=2,
+            )
         )
         if output:
             output.parent.mkdir(parents=True, exist_ok=True)
@@ -126,7 +138,10 @@ def _analyze_once(args: argparse.Namespace) -> int:
         else:
             print(result)
         return 0
-    except (OSError, UnicodeError, AnalysisError, DatabaseError, RecursionError) as exc:
+    except RecursionError:
+        print("sqlpvi: SQL_UNSUPPORTED: SQL is nested too deeply", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeError, AnalysisError, DatabaseError) as exc:
         print(f"sqlpvi: {exc}", file=sys.stderr)
         return 1
 

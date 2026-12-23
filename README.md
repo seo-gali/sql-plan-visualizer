@@ -163,9 +163,9 @@ Runtime 선택의 의미: 실제 조회 Query 실행. 명시적 요청이 필요
 | --- | --- |
 | 기술 Gate 기록 | 2026-11-04 Phase 0~10 당시 검증 통과 |
 | 최종 전체 회귀 | 2026-11-05 기준 258 passed, Skip 없음, exit 0 |
-| 최근 수정 검증 | 2026-11-19 보안 보강 후 DB 제외 267 passed. 통합 검사 52개 미실행 |
+| 최근 수정 검증 | 2026-12-23 결함 14건 수정 후 DB 제외 267 passed. [인수인계 기록](docs/handover-codex-2026-12-23.md) |
 | Watch 재확인 | 2026-11-18 관련 검사 5 passed. 설치된 CLI의 저장 감지·오류 후 복구 확인 |
-| 실제 DB 검증 이력 | 2026-11-05 전체 회귀에 세 DB 통합 테스트 포함. 이번 수정의 DB 재검증 미실행 |
+| 실제 DB 검증 이력 | 2026-12-22 통합 테스트 52 passed, Skip 없음. PostgreSQL은 시험 DB의 `pg_settings` 권한 회수 후 결과 |
 | Agent 연동 | Codex 프로젝트 로컬 Skill 제공. Claude Code 연동은 선택 사항 |
 | Agent 검증 | Codex Skill 절차·CLI 산출물 확인 |
 
@@ -200,10 +200,20 @@ flowchart TD
 
 - 윈도 함수: `Window` 노드 표시. 일반 `Aggregate`와의 구분.
 - 집합 연산: `UNION`·`INTERSECT`·`EXCEPT` 뒤 `Sort → Offset → Limit` 연결.
+- FROM·JOIN: SQL에 적힌 순서와 괄호 구조대로 연결. 서브쿼리·`LATERAL`·`APPLY`·`unnest` 포함.
+- 서브쿼리: 해당 서브쿼리를 사용하는 JOIN 조건·`WHERE`·SELECT 목록 등의 노드에 연결.
+- 데이터 변경 CTE: `Insert`·`Update`·`Delete`·`Merge` 노드와 경고 표시. 대상 Table·Column의 참조 목록 제외.
+- 반복 연산: `a AND b AND c`처럼 이어진 같은 연산자의 항을 AST 노드 하나에 나열.
+- SQL Server 식별자: 원문의 대소문자 유지. 이름 대조만 대소문자 구분 없이 수행.
 - Catalog 재적용: 매번 원래 정적 후보에서 재판정. 이전 Metadata·경고의 갱신.
+- Catalog 판정 범위: 바깥 쿼리의 Column, `USING`·`NATURAL`로 합쳐진 Column, `GROUP BY`에 쓴 SELECT 별칭.
+  SELECT 별칭의 후보 표기: `SELECT list`.
 
 JSON의 `static_references`: 최초 정적 참조의 보존본. 기존 `references`: 현재 근거를 반영한 참조.
+`scopes`: 쿼리별 참조 대상과 다음 탐색 범위. `source.column`: 토큰이 시작하는 열(1부터).
 새 필드의 추가에 따른 엄격한 JSON 소비 코드의 확인 필요.
+
+JSON의 파이프·리다이렉트 출력: 한글 등 ASCII 밖 문자의 `\u` 표기. `--output` 파일: UTF-8 원문자.
 
 ## DB별 지원 범위
 
@@ -213,13 +223,15 @@ JSON의 `static_references`: 최초 정적 참조의 보존본. 기존 `referenc
 | `mariadb` | `mysql` | `SQLPVI_MARIADB_URL` | 지원 | 미지원 | 미지원 | 미지원 |
 | `sqlserver` | `tsql` | `SQLPVI_SQLSERVER_URL` | Loopback에서 지원 | 미지원 | 미지원 | 미지원 |
 
-PostgreSQL URL 선택 순서: `SQLPVI_POSTGRES_URL` 우선, 값 부재 시 기존 `SQLPVI_DATABASE_URL` 사용.
+접속 URL의 형식·설정 방법: [환경 변수](#환경-변수).
 MariaDB의 `mysql` 표기: Parser Dialect 이름. 별도 MySQL 서버 검증 완료 의미 제외.
 
 ### 보안 경계
 
 - SQL 파일 상한: 1MiB. 일반 분석·Watch의 동일 기준.
 - HTML: SQL·Metadata Escape, 검토된 JS·CSS Hash만 허용하는 CSP, Referrer 미전송.
+- DB 모드의 함수: DB별 내장 함수 Allowlist. 거부 시 오류에 함수 이름 표시.
+  Schema를 붙인 함수와 `pg_catalog` 밖의 `OPERATOR()` 거부. 목록: [safety.py](src/sqlpvi/db/safety.py).
 - 원격 PostgreSQL: 인증서·호스트 이름 검증, TLS 1.2 이상 요구. Service·간접 대상에도 보수적 TLS 적용.
 - 원격 MariaDB: 시스템 신뢰 저장소의 인증서·호스트 검증과 TLS 요구. PyMySQL 최소 1.2.3.
 - SQL Server: 인증서 검증을 보장하지 못하는 원격 연결의 현재 차단. Loopback만 지원.
@@ -254,6 +266,14 @@ uv --cache-dir .uv-cache run --no-dev sqlpvi analyze fixtures/sql/join.sql --for
 - pymssql 설치·Lock 갱신 이력: [Phase 9 기록](docs/phase9-sqlserver.md#실패와-수정).
 - `--no-sync` 적용 조건: 필요한 패키지와 버전이 확인된 기존 환경.
 
+저장소 폴더를 옮긴 환경: 기존 `.venv`의 옛 경로 참조로 `sqlpvi`·`pytest` 명령이 메시지 없이 종료 코드 1로 끝나는 문제.
+재설치 전의 실행 방법:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+uv --cache-dir .uv-cache run --no-sync python -m sqlpvi analyze fixtures/sql/join.sql
+```
+
 ### DB별 선택 설치
 
 사용할 DB 하나에 맞는 Extra 선택. 다음 명령의 예: PostgreSQL.
@@ -272,6 +292,38 @@ uv --cache-dir .uv-cache sync --locked --no-dev --extra postgres
 선택한 Extra 유지: 아래 DB 실행 예제의 `uv run --no-sync` 사용.
 Extra 없는 동기화의 영향: 기존 환경에서 불필요한 DB Driver 제거 가능.
 패키지 버전의 변경 없이 의존성 분류만 변경.
+
+## 환경 변수
+
+정적 분석: 환경 변수 불필요. DB 모드(`--database`): `--vendor`로 선택한 DB의 URL만 사용.
+
+| 변수 | 용도 | URL 형식 |
+| --- | --- | --- |
+| `SQLPVI_POSTGRES_URL` | PostgreSQL 분석 | `postgresql://사용자:암호@호스트:5432/DB` |
+| `SQLPVI_DATABASE_URL` | PostgreSQL의 이전 이름. 위 값이 없거나 빈 경우에만 사용 | 위와 동일 |
+| `SQLPVI_MARIADB_URL` | MariaDB 분석 | `mariadb://사용자:암호@호스트:3306/DB` |
+| `SQLPVI_SQLSERVER_URL` | SQL Server 분석. Loopback 주소만 허용 | `sqlserver://사용자:암호@127.0.0.1:1433/DB` |
+| `SQLPVI_TEST_POSTGRES_URL`<br>`SQLPVI_TEST_MARIADB_URL`<br>`SQLPVI_TEST_SQLSERVER_URL` | 개발용 통합 테스트·`scripts/verify.py Database`. 일반 분석에는 미사용 | [전체 DB 검사](#전체-db-검사)의 시험 DB 값 |
+
+- 필요한 변수의 누락: `DATABASE_CONFIG_ERROR`와 설정할 변수 이름 표시.
+- MariaDB·SQL Server 암호의 `@`·`:`·`/` 등 특수문자: URL 인코딩 필요. 예: `@`는 `%40`.
+- MariaDB·SQL Server URL의 `?` 뒤 옵션: 거부.
+- PostgreSQL URL에 호스트·서비스가 없는 경우: `PGHOST`·`PGHOSTADDR`·`PGSERVICE` 값도 로컬·원격 판정에 반영.
+
+현재 PowerShell 창에만 적용하는 설정과 해제:
+
+```powershell
+$env:SQLPVI_POSTGRES_URL = 'postgresql://sqlpvi_reader@127.0.0.1:55432/sqlpvi'
+Remove-Item Env:SQLPVI_POSTGRES_URL
+```
+
+`.env` 파일의 자동 로드 없음. 파일 사용 시 `.env.example`을 `.env`로 복사해 값을 채우고 `--env-file`로 전달.
+
+```powershell
+uv --cache-dir .uv-cache run --no-sync --env-file .env sqlpvi analyze fixtures/sql/join.sql --database
+```
+
+`.env`: Git 제외 대상. `.env.example`: 값 없는 이름만 유지. 실제 접속값의 문서·로그·커밋 기록 금지.
 
 ## 격리 DB 준비
 
@@ -318,6 +370,10 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --da
 
 `--database`: Estimated Plan 조회. Catalog의 Schema·Column·Index·통계 근거 표시.
 충분한 Catalog 근거가 있는 참조만 `DATABASE` 출처로 보강.
+
+알려진 제약: 기본 설정 PostgreSQL의 `DATABASE_PERMISSION_ERROR` 거부.
+원인: 모든 계정에 기본 부여되는 `pg_catalog.pg_settings`의 `UPDATE` 권한을 쓰기 권한으로 판정.
+상세·검증 조건: [인수인계 기록](docs/handover-codex-2026-12-23.md#5-남은-문제).
 
 ```powershell
 uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/sort-spill.sql --database --runtime --output artifacts/recommendation.html
@@ -424,6 +480,7 @@ Temp 경로 접근 오류 시 대응: 사용 가능한 새 프로젝트 내부 �
 - [문서 맵](docs/README.md): 현재 기준과 과거 근거의 용도별 안내.
 - [그림 사용 안내](docs/usage.html): Codex 요청·직접 명령·리포트 읽기·DB 모드 선택.
 - [보안 점검](docs/security.html) · [보안 기준](SECURITY.md): 적용한 보호·실제 검사·출시 전 남은 확인.
+- [Codex 인수인계](docs/handover-codex-2026-12-23.md): 2026-12-23 기준 변경·환경 변수·검증 결과·남은 문제.
 - [수정·검증 기록](docs/audit-fixes-2026-11-16.md): SQL Flow·Catalog·의존성·테스트 개선과 남은 제약.
 - [전체 점검·확장 설계](docs/architecture-review-2026-11-15.md): 수정 전 문제와 확장 제안의 근거.
 - [작업 계약](.project/plan.md) · [화면 설계](design.md) · [운영 규칙](AGENTS.md): 현재 개발 기준.

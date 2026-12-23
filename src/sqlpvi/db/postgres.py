@@ -53,7 +53,7 @@ def collect_postgres(
     report: Report | None = None,
     runtime: bool = False,
 ) -> ExecutionPlan:
-    if dialect not in ("postgres", "postgresql"):
+    if dialect != "postgres":
         raise DatabaseError(
             "DATABASE_CONFIG_ERROR: PostgreSQL mode requires postgres dialect"
         )
