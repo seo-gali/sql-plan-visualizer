@@ -4,9 +4,10 @@ SQL 파일의 JOIN 관계와 DB 실행 계획을 HTML 한 장으로 보여 주�
 
 [프로젝트 소개](https://seo-gali.github.io/sql-plan-visualizer/) · [그림 사용 안내](https://seo-gali.github.io/sql-plan-visualizer/usage.html) · [문서 맵](docs/README.md)
 
-![SQLPVI 리포트의 첫 화면. 위에 개요, 아래에 테이블 관계도와 보는 방법 패널. CTE recent·sales와 서브쿼리 WHERE NOT EXISTS 상자가 테이블 6개가 있는 메인 쿼리 상자로 이어짐](docs/images/report-map.png)
+[![물류 쿼리 리포트의 첫 화면. 위에 개요, 아래에 테이블 관계도와 보는 방법 패널. CTE delivered에서 lane과 dwell로, dwell에서 bottleneck으로 이어지고, lane과 bottleneck이 메인 쿼리로 이어짐](docs/images/report-map.png)](https://seo-gali.github.io/sql-plan-visualizer/examples/delivery-bottleneck.html)
 
-예제 `fixtures/sql/shop-sales.sql`의 실제 분석 화면.
+**[예시 리포트 직접 열어 보기](https://seo-gali.github.io/sql-plan-visualizer/examples/delivery-bottleneck.html)**: 설치 없이 브라우저에서 확인. 테이블을 누르면 연결 조건 표시.
+입력 쿼리: `fixtures/sql/delivery-bottleneck.sql` (구간·운송사별 배송 지연과 병목 거점).
 
 ## 확인할 수 있는 내용
 
@@ -48,12 +49,16 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi serve
 
 ### AI 에이전트로 사용
 
-이 저장소 폴더에서 Claude Code나 Codex를 열고 요청. 파일 이름 일부 또는 쿼리만으로 충분하며, 결과 위치는 `artifacts/`.
+쿼리를 주면 위 예시와 같은 HTML 리포트를 만들어 브라우저로 열어 주는 방식. 스킬은 저장소에 포함되어 별도 등록 없음.
+
+1. 저장소 받기: `git clone https://github.com/seo-gali/sql-plan-visualizer.git`
+2. 받은 폴더에서 [빠른 시작](#빠른-시작)의 첫 명령으로 설치.
+3. 같은 폴더에서 Claude Code나 Codex를 열고 요청. 파일 이름 일부 또는 쿼리만으로 충분하며, 결과 위치는 `artifacts/`.
 
 | 에이전트 | 파일 이름으로 요청 | 쿼리를 붙여 넣어 요청 |
 | --- | --- | --- |
-| Claude Code | `/sqlpvi shop-sales` | `/sqlpvi SELECT ...` |
-| Codex | `$sqlpvi shop-sales` | `$sqlpvi SELECT ...` |
+| Claude Code | `/sqlpvi delivery-bottleneck` | `/sqlpvi SELECT ...` |
+| Codex | `$sqlpvi delivery-bottleneck` | `$sqlpvi SELECT ...` |
 
 입력 파일과 저장 위치를 직접 정하는 요청:
 
@@ -68,7 +73,7 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi serve
 - "두 SQL 파일을 각각 분석해서 차이를 비교해 줘"
 - "폴더 안의 SQL을 전부 리포트로 만들어 줘"
 
-생성된 HTML은 더블클릭으로 열기. 에이전트에 입력한 쿼리는 해당 AI 서비스로 전송되므로, 민감한 쿼리는 위의 입력 화면 사용. 자세한 순서: [사용 방법](docs/usage.md).
+생성된 HTML은 서버 없이 열리는 파일 하나. 다시 볼 때는 더블클릭. 에이전트에 입력한 쿼리는 해당 AI 서비스로 전송되므로, 민감한 쿼리는 위의 입력 화면 사용. 자세한 순서: [사용 방법](docs/usage.md).
 
 ## 분석 모드
 
