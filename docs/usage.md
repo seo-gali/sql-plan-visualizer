@@ -4,13 +4,13 @@
 
 SQL 파일 준비부터 리포트 확인까지의 순서. 그림 중심의 안내: [usage.html](usage.html).
 
-현재 연결 방식: **Codex → 로컬 SQLPVI Skill → SQLPVI CLI**.
+현재 연결 방식: **Claude Code·Codex → 로컬 SQLPVI Skill → SQLPVI CLI**.
 MCP 서버·MCP 등록 설정의 현재 구현 없음.
 입력: `.sql` 파일. 출력: SQL 구조·참조·실행 계획의 HTML 또는 JSON 리포트.
 
 ```mermaid
 flowchart LR
-    File["1. SQL 파일 준비"] --> Request["2. Codex에서 $sqlpvi 요청"]
+    File["1. SQL 파일 준비"] --> Request["2. 에이전트에 요청"]
     Request --> Skill["로컬 Skill의 CLI 호출"]
     Skill --> Analyze["SQL 구조·참조 분석"]
     Analyze --> HTML["3. HTML 생성 경로 확인"]
@@ -23,9 +23,9 @@ flowchart LR
 처음 설치: [기본 설치](install.md#기본-설치).
 첫 분석 입력: 저장소의 `fixtures/sql/join.sql`.
 
-## Step 2. Codex 대화에서 요청
+## Step 2. 에이전트 대화에서 요청
 
-아래 내용의 입력 위치: **Codex 대화창**.
+아래 내용의 입력 위치: **Codex 대화창**. Claude Code에서는 `$sqlpvi` 대신 `/sqlpvi`.
 PowerShell 명령과의 구분.
 
 ```text
@@ -33,6 +33,8 @@ $sqlpvi
 입력: fixtures/sql/join.sql
 HTML 출력: artifacts/sqlpvi-join.html
 ```
+
+짧은 요청: `$sqlpvi join`처럼 파일 이름 일부만 입력하거나 쿼리를 그대로 붙여 넣기. 출력 경로 생략 시 `artifacts/`에 저장.
 
 Skill의 역할: SQLPVI CLI 실행과 실제 출력 확인.
 성공 응답에서 확인할 항목: 종료 결과·생성한 HTML 경로.

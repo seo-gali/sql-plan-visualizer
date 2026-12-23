@@ -28,6 +28,16 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/shop-sales.sq
 Invoke-Item artifacts/shop-sales.html
 ```
 
+### 상황별 방법
+
+| 상황 | 방법 |
+| --- | --- |
+| 쿼리 하나를 바로 보고 싶을 때 | 입력 화면 (`sqlpvi serve`) |
+| 설명, 비교, 여러 파일 처리가 필요할 때 | 에이전트 |
+| 결과를 남에게 보낼 때 | 에이전트나 `sqlpvi analyze`로 만든 HTML 파일 |
+
+### 입력 화면
+
 브라우저에서 쿼리를 직접 붙여 넣는 화면:
 
 ```powershell
@@ -36,7 +46,29 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi serve
 
 주소: `http://127.0.0.1:8765/`. 이 PC에서만 접속 가능. DB 접속과 쿼리 실행 없음. 종료: Ctrl+C.
 
-Codex 사용 시: 대화창에 `$sqlpvi`와 입력·출력 경로 입력. 순서: [사용 방법](docs/usage.md).
+### AI 에이전트로 사용
+
+이 저장소 폴더에서 Claude Code나 Codex를 열고 요청. 파일 이름 일부 또는 쿼리만으로 충분하며, 결과 위치는 `artifacts/`.
+
+| 에이전트 | 파일 이름으로 요청 | 쿼리를 붙여 넣어 요청 |
+| --- | --- | --- |
+| Claude Code | `/sqlpvi shop-sales` | `/sqlpvi SELECT ...` |
+| Codex | `$sqlpvi shop-sales` | `$sqlpvi SELECT ...` |
+
+입력 파일과 저장 위치를 직접 정하는 요청:
+
+```text
+/sqlpvi fixtures/sql/shop-sales.sql 분석해서 artifacts/shop-sales.html로 만들어 줘
+```
+
+평소 말로 하는 요청:
+
+- "이 SQL 파일 구조를 리포트로 만들어 줘"
+- "이 쿼리가 무엇을 구하는지 단계별로 설명해 줘"
+- "두 SQL 파일을 각각 분석해서 차이를 비교해 줘"
+- "폴더 안의 SQL을 전부 리포트로 만들어 줘"
+
+생성된 HTML은 더블클릭으로 열기. 에이전트에 입력한 쿼리는 해당 AI 서비스로 전송되므로, 민감한 쿼리는 위의 입력 화면 사용. 자세한 순서: [사용 방법](docs/usage.md).
 
 ## 분석 모드
 

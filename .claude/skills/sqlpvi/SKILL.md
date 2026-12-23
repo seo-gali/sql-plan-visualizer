@@ -1,10 +1,20 @@
 ---
 name: sqlpvi
-description: Analyze a SQL file with SQLPVI and create a standalone HTML report of its AST, references, and SQL Flow. Use for SQL structure visualization; database execution requires separately enabled CLI support.
+description: Analyze a SQL file or a pasted SQL query with SQLPVI and create a standalone HTML report of its AST, references, and SQL Flow. Use for SQL structure visualization, including plain requests such as "이 쿼리 분석해 줘" or "SQL 리포트 만들어 줘"; database execution requires separately enabled CLI support.
 ---
 
 Run from the SQL Plan Visualizer project containing pyproject.toml and src/sqlpvi.
-Use the user's SQL file and an output path that does not overwrite that input:
+The user only has to give a query. Fill in the rest without asking:
+
+- Pasted SQL: save it unchanged as `artifacts/<short-name>.sql`, under a name
+  that no file there has yet, and analyze that file.
+- Part of a file name: search the project for matching `.sql` files. Use a
+  single match; if several match, list them and ask which one.
+- A folder: analyze each `.sql` file in it.
+- No output path: use `artifacts/<input-name>.html`. For inputs with the same
+  name, put the folder name in front.
+
+Never let the output overwrite the input:
 
 ```sh
 uv run sqlpvi analyze "path/to/query.sql" --output "path/to/report.html"
