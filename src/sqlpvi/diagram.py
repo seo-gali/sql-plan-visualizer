@@ -1,6 +1,7 @@
 """Lay out one diagram of the whole query: a small box for every table."""
 
 from dataclasses import dataclass, field
+from itertools import combinations, permutations
 from unicodedata import east_asian_width
 
 from sqlpvi.models import (
@@ -433,6 +434,39 @@ def _place(zones: list[Zone], links: list[Link]) -> list[list[Zone]]:
     return [column for column in columns if column]
 
 
+def _crossings(order: tuple[tuple[float, float], ...]) -> int:
+    """Crossings of lines (y before, y after) that turn in this order."""
+    return sum(
+        (min(first) < second[0] < max(first)) + (min(second) < first[1] < max(second))
+        for first, second in combinations(order, 2)
+    )
+
+
+def _untangle(
+    links: list[Link], turns: dict[int, list[tuple[int, float]]], level: dict[str, int]
+) -> None:
+    """Reorder the turns between two columns so that fewer lines cross."""
+    gutters: dict[int, list[tuple[list[tuple[int, float]], int, float]]] = {}
+    for link in links:
+        before = link.start
+        for at, (_, y) in enumerate(turns[id(link)]):
+            gutter = level[link.source.id] - 1 - at
+            gutters.setdefault(gutter, []).append((turns[id(link)], at, before))
+            before = y
+    for lines in gutters.values():
+        if len(lines) > 6:
+            continue
+        lines.sort(key=lambda line: line[0][line[1]][0])
+        best = min(
+            permutations(lines),
+            key=lambda order: _crossings(
+                tuple((before, route[at][1]) for route, at, before in order)
+            ),
+        )
+        for lane, (route, at, _) in enumerate(best):
+            route[at] = (lane, route[at][1])
+
+
 def _route(columns: list[list[Zone]], links: list[Link]) -> float:
     """Set each column's x and lead the lines through the space between zones."""
     level = {zone.id: at for at, column in enumerate(columns) for zone in column}
@@ -462,6 +496,7 @@ def _route(columns: list[list[Zone]], links: list[Link]) -> float:
                 y = goal
             route.append((lane, y))
         turns[id(link)] = route
+    _untangle(links, turns, level)
     x = float(MARGIN)
     gutters: dict[int, float] = {}
     for at in range(len(columns) - 1, -1, -1):

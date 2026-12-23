@@ -26,6 +26,9 @@ If uv sync fails with the documented Windows access error, use the already
 installed, verified environment with `uv run --no-sync sqlpvi ...` and disclose it.
 
 Check the process exit code and read the produced result before reporting success.
+Then open the HTML in the user's default browser (Windows: `Invoke-Item`,
+macOS: `open`, Linux: `xdg-open`). For several reports, open only the first and
+list the rest. If it cannot be opened, say so and give the path.
 Report the HTML path and observations supported by the CLI output. On failure,
 report the actual error; never invent a report or execution plan.
 PARSED is a parser result, not proof that a database can execute the query.

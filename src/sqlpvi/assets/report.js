@@ -58,6 +58,8 @@ if (location.hash.length > 1) reveal(decodeURIComponent(location.hash.slice(1)))
 // The panel is no taller than the map, so a selection moves nothing below.
 function fitMap() {
   const layout = document.querySelector(".map-layout");
+  // Below 85% of its size the text gets too small: the panel then goes under the map.
+  layout.classList.toggle("wide", innerWidth > 1000 && layout.clientWidth - 318 < map.getAttribute("width") * 0.85);
   const beside = innerWidth > 1000 && !layout.classList.contains("wide");
   const height = Math.max(document.querySelector(".map-scroll").offsetHeight, 320);
   document.getElementById("map-panel").style.maxHeight = beside ? `${Math.min(height, innerHeight - 78)}px` : "";
