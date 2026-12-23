@@ -6,9 +6,10 @@
 
 ```mermaid
 flowchart TD
-    Header["파일명·Dialect·상태·언어"] --> Overview["Overview"]
-    Overview --> Source["SQL Source"]
-    Source --> References["References"]
+    Header["파일명·Dialect·상태·언어"] --> Map["테이블 관계도"]
+    Map --> Source["SQL Source"]
+    Source --> Overview["Overview"]
+    Overview --> References["References"]
     References --> AST["AST"]
     References --> Flow["SQL Flow"]
     AST --> Plan["DB 모드: Execution Plan"]
@@ -21,6 +22,7 @@ flowchart TD
 
 | 영역 | 표시 기준 |
 | --- | --- |
+| 테이블 관계도 | 쿼리에 FROM 항목 존재 |
 | 헤더·Overview·Source·References·AST·SQL Flow | 기본 표시 |
 | Execution Plan | DB 실행 계획 확보 |
 | Database Metadata | Catalog 근거 확보 |
@@ -42,6 +44,7 @@ SQL Flow의 의미: SQL 구조. 실제 DBMS 실행 순서와의 구분.
 | --- | --- |
 | Language 선택 | 한국어·English 전환과 문서 lang 갱신 |
 | SQL 토큰 Hover·키보드 Focus | 동일 Source Range의 참조·AST·Flow 강조 |
+| 테이블 선택 (Click·Enter) | 연결된 테이블과 SQL 원문 위치 강조. 다시 선택하거나 Esc로 해제 |
 | AST details / summary | 상세 트리 펼침·접힘 |
 | 개선 후보 근거 링크 | 해당 실행 계획 노드로 이동 |
 
@@ -50,6 +53,7 @@ SQL Flow의 의미: SQL 구조. 실제 DBMS 실행 순서와의 구분.
 상태 코드: 원래 코드와 한국어 설명의 병기.
 Source Metadata 없는 노드: 임의 연결 생성 금지.
 SVG 연결선: 장식 요소. 텍스트 관계의 병행 제공.
+테이블 관계도의 대상: 쿼리에 적힌 테이블·컬럼·조건. 연결 대상을 확정할 수 없는 JOIN은 선 없이 상자에 표시, 소속 미확인 컬럼은 `?` 표시.
 
 화면 검증: 표시 문자열·원문 보존·키보드 강조·근거 링크의 실제 동작 확인.
 검사 고정 제외: Script 개수·HTML 속성 순서·특정 Plan 노드 ID.

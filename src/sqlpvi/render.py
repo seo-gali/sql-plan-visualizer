@@ -6,6 +6,7 @@ from importlib.resources import files
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 
+from sqlpvi.diagram import build_diagrams
 from sqlpvi.models import AstNode, Report, SourceRange
 
 
@@ -44,7 +45,15 @@ def render_html(report: Report) -> str:
     return environment.get_template("report.html").render(
         report=report,
         chunks=chunks,
+        diagrams=build_diagrams(report),
         key=range_key,
+        kinds={
+            "TABLE": "Table",
+            "CTE": "CTE",
+            "SUBQUERY": "Subquery",
+            "FUNCTION": "Function",
+            "OUTER": "From the outer query",
+        },
         css=css,
         js=js,
         css_hash=b64encode(sha256(css.encode("utf-8")).digest()).decode("ascii"),

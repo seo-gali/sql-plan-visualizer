@@ -11,7 +11,9 @@ SQLPVI가 답하는 질문, 분석 흐름, 정적 분석의 판정 기준.
 ### SQL의 연결 관계 확인
 
 DB 접속 없이 JOIN의 Table·Alias·연결 조건과 Column 참조 분석.
-SQL Source·References·SQL Flow를 함께 보며 연결 관계 확인.
+테이블 관계도에서 테이블·연결 조건·필터 확인. 테이블 선택 시 관련 연결과 SQL 원문 위치 강조.
+CTE·서브쿼리는 별도 묶음으로 표시. 바깥 쿼리를 참조하는 테이블은 점선 상자로 표시.
+관계도의 대상: 쿼리에 적힌 테이블과 컬럼. 외래 키와 쿼리 밖 테이블 제외.
 확정 근거가 부족한 참조의 `AMBIGUOUS`·`UNRESOLVED` 유지.
 
 ### DB의 인덱스 선택 근거 확인
@@ -53,7 +55,7 @@ flowchart TD
 - 기본 동작: DB 접속 없는 정적 분석.
 - `PARSED`: Parser 처리 성공 표시. 실제 DB 실행 가능성 보증 제외.
 - SQL Flow: SQL 구조 표현. DBMS 실행 순서와의 구분.
-- HTML: SQL Source·References·AST·SQL Flow·실행 계획 표시.
+- HTML: 테이블 관계도·SQL Source·References·AST·SQL Flow·실행 계획 표시.
 - 화면 조작: 한/영 전환, Hover·키보드 Focus 연결, 작은 화면 지원.
 - 분석 대상: SQL 구조와 실행 근거. 일반 조회 결과 행 수집·반환 제외.
 

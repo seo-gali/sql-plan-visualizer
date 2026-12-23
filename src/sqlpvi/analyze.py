@@ -23,6 +23,7 @@ from sqlpvi.parser import (
     parse_sql,
     source_range,
 )
+from sqlpvi.table_map import build_table_map
 
 DETAIL_LENGTH = 240
 # A join and the item ranges on its left (start:middle) and right (middle:end).
@@ -518,6 +519,8 @@ def analyze(sql: str, filename: str = "<sql>", dialect: str = "postgres") -> Rep
     scope_ids = {id(scope): f"scope-{number}" for number, scope in enumerate(scopes)}
     references = []
     query_scopes = []
+    reference_ids = {}
+    lookups = {}
     flow = _FlowBuilder(dialect)
     for scope in scopes:
         scope_id = scope_ids[id(scope)]
@@ -541,6 +544,7 @@ def analyze(sql: str, filename: str = "<sql>", dialect: str = "postgres") -> Rep
                 )
             )
         for column, status, candidates, select_item in columns[id(scope)]:
+            reference_ids[id(column)] = (f"ref-{len(references)}", scope_id)
             references.append(
                 Reference(
                     f"ref-{len(references)}",
@@ -556,6 +560,7 @@ def analyze(sql: str, filename: str = "<sql>", dialect: str = "postgres") -> Rep
                 )
             )
         sources, outer = _lookup(scope, visible)
+        lookups[scope_id] = sources
         query_scopes.append(
             QueryScope(
                 scope_id,
@@ -593,4 +598,7 @@ def analyze(sql: str, filename: str = "<sql>", dialect: str = "postgres") -> Rep
         SqlFlow(flow.nodes, flow.roots[id(scopes[-1])]),
         warnings,
         scopes=query_scopes,
+        table_map=build_table_map(
+            scopes, visible, layouts, lookups, reference_ids, dialect
+        ),
     )

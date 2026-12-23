@@ -27,9 +27,59 @@ function drawFlow() {
     }
   }
 }
+const cards = [...document.querySelectorAll(".map-card")];
+let picked = null;
+function pick(card) {
+  picked = card === picked ? null : card;
+  const near = new Set(picked ? [picked.id] : []);
+  for (const edge of document.querySelectorAll(".map-edge")) {
+    const ends = edge.dataset.ends.split(" ");
+    const on = picked !== null && ends.includes(picked.id);
+    edge.classList.toggle("on", on);
+    if (on) for (const end of ends) near.add(end);
+  }
+  for (const node of cards) {
+    node.classList.toggle("on", near.has(node.id));
+    node.setAttribute("aria-pressed", String(node === picked));
+  }
+  for (const map of document.querySelectorAll(".map")) map.classList.toggle("quiet", picked !== null && map.contains(picked));
+  for (const link of document.querySelectorAll(".map-jump")) link.hidden = !picked || !link.closest("figure").contains(picked) || !picked.dataset.ranges.trim();
+  const ranges = new Set(picked ? picked.dataset.ranges.split(" ").filter(Boolean) : []);
+  for (const token of document.querySelectorAll(".token")) token.classList.toggle("picked", ranges.has(token.dataset.range));
+}
+if (window.innerWidth <= 700) {
+  for (const list of document.querySelectorAll(".map-block details")) list.open = true;
+  for (const map of document.querySelectorAll(".map")) {
+    map.setAttribute("width", map.viewBox.baseVal.width);
+    map.setAttribute("height", map.viewBox.baseVal.height);
+  }
+}
+document.addEventListener("click", event => {
+  if (event.target.closest("a")) return;
+  const card = event.target.closest(".map-card");
+  if (card) pick(card);
+  else if (picked && event.target.closest(".map")) pick(picked);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && picked) pick(picked);
+  if ((event.key === "Enter" || event.key === " ") && event.target.classList.contains("map-card")) { event.preventDefault(); pick(event.target); }
+});
 window.addEventListener("resize", drawFlow);
 drawFlow();
 const korean = {
+  "Table Map": "테이블 관계도",
+  "Tables and columns written in the query. Select a table to see only its connections and its places in the SQL source.": "쿼리에 적힌 테이블과 컬럼입니다. 테이블을 선택하면 해당 테이블의 연결과 SQL 원문의 위치만 강조됩니다.",
+  "Main query": "메인 쿼리",
+  "Table": "테이블",
+  "CTE ↓": "CTE ↓",
+  "Subquery ↓": "서브쿼리 ↓",
+  "Function": "함수",
+  "From the outer query": "바깥 쿼리의 테이블",
+  "Conditions not tied to one table or pair:": "특정 테이블에 연결하지 않은 조건:",
+  "Columns whose table is not confirmed:": "소속 테이블을 확인할 수 없는 컬럼:",
+  "Connections and filters as text": "연결과 필터 목록",
+  "Show in SQL source ↓": "SQL 원문에서 보기 ↓",
+  "Bold column: used to connect tables. \"?\": the column's table is not confirmed. JOIN name on a table: joined to all tables before it, with no single table confirmed.": "굵은 컬럼: 테이블 연결에 사용. ?: 컬럼의 소속 확인 불가. 상자에 적힌 JOIN: 앞의 테이블 전체와 결합 (특정 테이블과의 연결 확인 불가).",
   "Review hash spilling": "해시 임시 파일 사용 점검",
   "The measured hash used multiple batches and wrote temporary blocks. Review hash input size and per-session memory settings.": "실측 해시 작업의 여러 배치 및 임시 블록 기록 확인. 해시 입력 행 수와 세션별 메모리 설정 점검.",
   "Hash spilling alone does not prove a problem or justify an index or a global memory increase.": "해시 임시 파일 사용만으로 성능 문제 확정 불가. 인덱스 추가·전역 메모리 증설의 단독 근거로 사용 불가.",

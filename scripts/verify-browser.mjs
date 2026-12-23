@@ -23,6 +23,16 @@ export function inspectPage({ source, dbms, exerciseTabs }) {
     language.value = "en";
     language.dispatchEvent(new Event("change", { bubbles: true }));
     check(document.querySelector("#sql-source")?.textContent === source, "SQL source preserved");
+    const cards = [...document.querySelectorAll(".map-card")];
+    check(cards.length > 1 && cards.every(visible), "table map shows joined tables");
+    const edge = [...document.querySelectorAll(".map-edge")].find((node) => node.textContent.includes("JOIN"));
+    check(visible(edge), "table map shows the JOIN");
+    const picked = document.getElementById(edge.dataset.ends.split(" ")[0]);
+    picked.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    check(picked.getAttribute("aria-pressed") === "true" && edge.classList.contains("on"), "table selection highlights its JOIN");
+    check(document.querySelector("#sql-source .token.picked"), "table selection marks the SQL source");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    check(!document.querySelector(".map.quiet, .token.picked"), "Escape clears the table selection");
     check(visible(document.querySelector("#flow-title")), "SQL Flow visible");
     const operations = [...document.querySelectorAll(".flow-node strong")];
     check(operations.some((node) => node.textContent.trim() === "Join"), "JOIN shown in SQL Flow");

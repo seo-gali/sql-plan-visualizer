@@ -111,6 +111,7 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --fo
 
 JSON의 `static_references`: 최초 정적 참조의 보존본. 기존 `references`: 현재 근거를 반영한 참조.
 `scopes`: 쿼리별 참조 대상과 다음 탐색 범위. `source.column`: 토큰이 시작하는 열(1부터).
+`table_map`: 관계도에 쓰는 테이블·JOIN·조건.
 새 필드의 추가에 따른 엄격한 JSON 소비 코드의 확인 필요.
 
 JSON의 파이프·리다이렉트 출력: 한글 등 ASCII 밖 문자의 `\u` 표기. `--output` 파일: UTF-8 원문자.

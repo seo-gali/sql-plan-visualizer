@@ -58,6 +58,65 @@ class QueryScope:
 
 
 @dataclass
+class MapBlock:
+    """One query block; `part` numbers blocks of one name, such as UNION operands."""
+
+    id: str
+    kind: str
+    name: str
+    clause: str
+    part: str = ""
+
+
+@dataclass
+class MapTable:
+    """One FROM item; `reads` is the block that produces its rows."""
+
+    id: str
+    block: str
+    kind: str
+    name: str
+    alias: str
+    all_columns: bool
+    reads: str | None
+    source: SourceRange | None
+
+
+@dataclass
+class MapJoin:
+    id: str
+    block: str
+    kind: str
+    left: list[str]
+    right: list[str]
+    using: list[str]
+    source: SourceRange | None
+
+
+@dataclass
+class MapCondition:
+    """One AND operand; `queries` are the blocks of the subqueries inside it."""
+
+    block: str
+    clause: str
+    text: str
+    references: list[str]
+    join: str | None
+    queries: list[str] = field(default_factory=list)
+
+
+@dataclass
+class TableMap:
+    """How the tables of a query relate; `lookups` maps names to tables by scope."""
+
+    blocks: list[MapBlock] = field(default_factory=list)
+    tables: list[MapTable] = field(default_factory=list)
+    joins: list[MapJoin] = field(default_factory=list)
+    conditions: list[MapCondition] = field(default_factory=list)
+    lookups: dict[str, dict[str, str]] = field(default_factory=dict)
+
+
+@dataclass
 class SqlFlowNode:
     id: str
     operation: str
@@ -155,6 +214,7 @@ class Report:
     metadata: list[RelationMetadata] = field(default_factory=list)
     recommendations: list[Recommendation] = field(default_factory=list)
     scopes: list[QueryScope] = field(default_factory=list)
+    table_map: TableMap | None = None
     static_references: list[Reference] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
