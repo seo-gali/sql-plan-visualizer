@@ -152,7 +152,7 @@ def generate_report(out, scratch, dbms, env):
         "analyze", str(JOIN), "--output", str(report),
     ]
     if dbms:
-        args.extend(["--database", "--dbms", dbms])
+        args.extend(["--database", "--vendor", dbms])
     run_command(args, out / "sqlpvi.log", env=env, private=bool(dbms))
     return report
 

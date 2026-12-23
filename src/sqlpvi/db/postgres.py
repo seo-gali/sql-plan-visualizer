@@ -122,6 +122,12 @@ def collect_postgres(
                             WHEN c.relkind = 'S' THEN has_sequence_privilege(
                                 c.oid, 'USAGE, UPDATE, SELECT WITH GRANT OPTION'
                             )
+                            -- PUBLIC can UPDATE this view by default; it only acts as SET.
+                            WHEN c.oid = 'pg_catalog.pg_settings'::pg_catalog.regclass THEN
+                                has_table_privilege(c.oid,
+                                    'INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN, SELECT WITH GRANT OPTION, UPDATE WITH GRANT OPTION')
+                                OR has_any_column_privilege(c.oid,
+                                    'INSERT, REFERENCES, SELECT WITH GRANT OPTION, UPDATE WITH GRANT OPTION')
                             WHEN c.relkind IN ('r', 'p', 'v', 'm', 'f') THEN
                                 has_table_privilege(c.oid,
                                     'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN, SELECT WITH GRANT OPTION')

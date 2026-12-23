@@ -12,7 +12,7 @@
    - 커밋하지 않은 파일: `sqlpvi-with-comparison.zip` (예제 SQL 묶음). 출처를 확인하지 못해 제외했다.
 2. **`.venv`가 옛 저장소 경로를 가리킨다.** 저장소를 옮긴 뒤 다시 설치하지 않아서 `uv run --no-sync sqlpvi`와
    `uv run --no-sync pytest`가 메시지 없이 종료 코드 1로 끝난다. 2절의 방법으로 실행한다.
-3. **PostgreSQL DB 모드는 기본 설정 서버에서 항상 거부된다.** 5절의 1번 문제다. 사용자의 결정이 필요하다.
+3. **PostgreSQL 기본 서버 거부와 `verify.py Database` 실패는 해결했다.** 내용은 5절의 1번과 2번에 있다.
 4. 이후의 커밋, 푸시, PR은 AGENTS.md의 승인 규칙을 따른다.
 
 ## 2. 실행 방법
@@ -81,14 +81,13 @@ uv --cache-dir .uv-cache run --no-sync python -m pytest tests -m 'not integratio
 - **`parse_sql`은 식별자의 대소문자를 바꾸지 않는다.** 이름 대조가 필요한 곳에서만 `fold_names`를 쓴다.
 - **JSON이 달라졌다.** `scopes`가 추가됐고, `source.column`은 토큰의 시작 열이며, 파이프로 나가는 JSON은 ASCII 밖 문자를 `\u`로 표기한다.
 
-## 5. 남은 문제
+## 5. 해결한 문제와 남은 문제
 
-1. **PostgreSQL 권한 검사가 기본 서버의 모든 계정을 거부한다.**
-   PostgreSQL은 기본으로 `PUBLIC`에 `pg_catalog.pg_settings`의 `UPDATE` 권한을 준다.
-   `db/postgres.py`의 권한 검사가 이것을 쓰기 권한으로 판단해 `DATABASE_PERMISSION_ERROR`를 낸다. 수정 전 코드도 같다.
-   검사에서 `pg_settings`만 제외하면 풀리지만, 보안 기준을 바꾸는 일이라 고치지 않았다. **사용자 승인 후 진행한다.**
-2. **`verify.py Database`가 실패한다.** `scripts/verify.py:155`가 CLI에 `--dbms`를 넘기는데 CLI의 옵션 이름은 `--vendor`다.
-   사용자가 작성한 파일이라 고치지 않았다.
+1. **해결: PostgreSQL 권한 검사가 기본 서버의 모든 계정을 거부하던 문제.**
+   PostgreSQL은 기본으로 `PUBLIC`에 `pg_catalog.pg_settings`의 `UPDATE` 권한을 준다. 이 권한은 `SET`과 같은 세션 설정 변경이다.
+   `db/postgres.py`의 검사에서 이 뷰의 `UPDATE`만 예외로 뒀다. 같은 뷰의 `INSERT`·`DELETE`·권한 위임은 계속 거부한다.
+2. **해결: `verify.py Database` 실패.** `scripts/verify.py`가 CLI에 `--dbms` 대신 `--vendor`를 넘기도록 고쳤다.
+   `verify.py` 자체의 옵션 이름은 `--dbms` 그대로다.
 3. **기존 시험 컨테이너를 시작할 수 없다.** `sqlpvi-test-postgres-1`과 `sqlpvi-test-mariadb-1`은 옛 저장소 경로를 마운트한다.
    삭제나 재생성은 하지 않았다. 별도 이름으로 띄우면 기존 컨테이너를 건드리지 않는다: `docker compose -p sqlpvi-verify up -d --wait postgres mariadb`.
    SQL Server는 기존 `mssql` 서비스를 썼다. `--remove-orphans`는 쓰지 않는다.
@@ -101,27 +100,27 @@ uv --cache-dir .uv-cache run --no-sync python -m pytest tests -m 'not integratio
 
 | 검사 | 시점 | 결과 |
 | --- | --- | --- |
-| DB 제외 회귀 테스트 | 2026-12-23, 최종 코드 | 267 passed, 52 deselected |
+| 회귀 테스트(DB 제외) | 2026-12-23, 최종 코드 | 267 passed, 52 deselected |
 | `ruff check`, `ruff format --check` (`src`, `tests`) | 2026-12-23, 최종 코드 | 통과 |
-| 통합 테스트 | 2026-12-22 | PostgreSQL 18, MariaDB 14, SQL Server 20 passed. Skip 없음 |
+| 통합 테스트(세 DB) | 2026-12-23, 최종 코드 | 52 passed. Skip 없음 |
 | 실제 CLI로 14건 확인(세 DB 포함) | 2026-12-22 | 1차 35/50, 2차 49/50, 3차 50/50 |
 | `verify.py Report` | 2026-12-22 | 통과 |
 | `verify.py Docs` | 2026-12-23, 이 문서와 README 수정 후 | 통과. HTML 문서 대상이라 Markdown은 포함하지 않음 |
-| `verify.py Database --dbms postgres` | 2026-12-22 | **실패**. 5절의 2번 문제 |
+| `verify.py Database` (`postgres`, `mariadb`, `sqlserver`) | 2026-12-23, 최종 코드 | 세 DB 모두 통과 |
+| PostgreSQL 권한 거부 확인 | 2026-12-23, 최종 코드 | `pg_settings` 4가지, 일반 Table 2가지 쓰기 권한 모두 거부. 기본 계정은 허용 |
+| `verify.py Published` | 2026-12-23, 커밋 `9dd448b` | 통과 |
 | 세 DB 리포트의 브라우저 검사(`verify-browser.mjs` 직접 실행) | 2026-12-22 | 1366px·390px 통과, 페이지 오류 0건 |
 | MariaDB 허용 함수 확인 | 2026-12-22 | 허용된 호출 859개 중 사용자 정의 함수로 해석된 것 0개 |
 
-- **PostgreSQL 결과의 조건:** 임시 컨테이너에서만 `REVOKE UPDATE ON pg_catalog.pg_settings FROM PUBLIC`을 실행한 뒤 얻었다.
-  이 조치가 없으면 5절의 1번 문제로 실패한다.
+- 2026-12-23의 PostgreSQL 결과는 권한을 회수하지 않은 기본 설정 컨테이너에서 얻었다. 12-22의 E2E는 `pg_settings` 권한을 회수한 뒤 실행했다.
 - 1차 E2E의 실패 15건은 `pg_settings` 권한 거부 13건, 검사 스크립트 오류 1건, `é`가 들어간 파일 이름 1건이다.
   2차의 실패 1건은 검사용 SQL이 잘못된 경우였다.
 - `verify.py`의 증거는 Git에서 제외된 `artifacts/verification/` 아래 `20261222T133249Z-*`와 `20261222T225300Z-docs-*`(UTC 시각)에 있다.
   E2E 스크립트는 임시 폴더에 있었고 재부팅 뒤 사라졌다.
 - 임시 DB 컨테이너는 볼륨까지 삭제했다. 지금 실행 중인 SQLPVI 시험 DB는 없다.
-- 실행하지 않은 검사: `verify.py Published`, 대소문자를 구분하는 SQL Server DB, 새 환경의 전체 설치.
+- 실행하지 않은 검사: 대소문자를 구분하는 SQL Server DB, 새 환경의 전체 설치.
 
 ## 7. 권장 순서
 
-1. 5절의 1번(`pg_settings`) 처리 방향을 사용자에게 확인한다.
-2. `.venv`를 재설치하고 `verify.py Integrity`와 DB 제외 회귀 테스트를 실행한다.
-3. 사용자에게 확인한 뒤 `scripts/verify.py`의 `--dbms` 전달을 `--vendor`로 고치고 세 DB로 `verify.py Database`를 실행한다.
+1. `.venv`를 재설치하고 `verify.py Integrity`와 DB 제외 회귀 테스트를 실행한다.
+2. 5절에 남은 문제의 처리 여부를 사용자에게 확인한다.

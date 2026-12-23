@@ -20,7 +20,7 @@
 | --- | --- |
 | 공통 | 명시적 `--database`, 단일 Query·DB별 내장 함수 Allowlist, 최소 권한, Timeout, 접속정보 비노출 |
 | 함수·연산자 | 시험 DB에서 확인한 내장 함수만 허용. Schema를 붙인 함수·따옴표로 감싼 미변환 함수·`pg_catalog` 밖의 `OPERATOR()` 거부 |
-| PostgreSQL | Read-only Transaction, 관리 Role·쓰기/권한 위임·Schema/DB 생성 권한 검사 |
+| PostgreSQL | Read-only Transaction, 관리 Role·쓰기/권한 위임·Schema/DB 생성 권한 검사. 기본 부여되는 `pg_settings`의 `UPDATE`만 예외 |
 | 원격 PostgreSQL | `verify-full`, TLS 1.2 이상, 인증서·호스트 이름 검증, 암호화 없는 경로로의 대체 금지 |
 | MariaDB | Read-only Transaction·직접 권한 검사·Role 해제·Local Infile 차단 |
 | 원격 MariaDB | 시스템 신뢰 저장소 기반 인증서·호스트 검증, TLS 미지원 서버 거부, PyMySQL 1.2.3 이상 실행 시 확인 |

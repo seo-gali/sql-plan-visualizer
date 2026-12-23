@@ -165,7 +165,7 @@ Runtime 선택의 의미: 실제 조회 Query 실행. 명시적 요청이 필요
 | 최종 전체 회귀 | 2026-11-05 기준 258 passed, Skip 없음, exit 0 |
 | 최근 수정 검증 | 2026-12-23 결함 14건 수정 후 DB 제외 267 passed. [인수인계 기록](docs/handover-codex-2026-12-23.md) |
 | Watch 재확인 | 2026-11-18 관련 검사 5 passed. 설치된 CLI의 저장 감지·오류 후 복구 확인 |
-| 실제 DB 검증 이력 | 2026-12-22 통합 테스트 52 passed, Skip 없음. PostgreSQL은 시험 DB의 `pg_settings` 권한 회수 후 결과 |
+| 실제 DB 검증 이력 | 2026-12-22 통합 테스트 52 passed, Skip 없음. 2026-12-23 권한 검사 수정 후 기본 설정 DB에서 재실행, 52 passed |
 | Agent 연동 | Codex 프로젝트 로컬 Skill 제공. Claude Code 연동은 선택 사항 |
 | Agent 검증 | Codex Skill 절차·CLI 산출물 확인 |
 
@@ -371,9 +371,8 @@ uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/join.sql --da
 `--database`: Estimated Plan 조회. Catalog의 Schema·Column·Index·통계 근거 표시.
 충분한 Catalog 근거가 있는 참조만 `DATABASE` 출처로 보강.
 
-알려진 제약: 기본 설정 PostgreSQL의 `DATABASE_PERMISSION_ERROR` 거부.
-원인: 모든 계정에 기본 부여되는 `pg_catalog.pg_settings`의 `UPDATE` 권한을 쓰기 권한으로 판정.
-상세·검증 조건: [인수인계 기록](docs/handover-codex-2026-12-23.md#5-남은-문제).
+권한 검사의 예외: PostgreSQL이 모든 계정에 기본 부여하는 `pg_catalog.pg_settings`의 `UPDATE`.
+이 뷰의 다른 쓰기 권한·권한 위임과 일반 Table의 쓰기 권한은 `DATABASE_PERMISSION_ERROR`로 거부.
 
 ```powershell
 uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/sort-spill.sql --database --runtime --output artifacts/recommendation.html
