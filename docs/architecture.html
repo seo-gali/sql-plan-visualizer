@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wthIYWTe65m/rDLrpZ3HqoKy/zcaVMSIK14sQo0HmQY='; style-src 'sha256-w+OSG7jZOqzVWVt3gk4pT/RDifobMWWn9youcuKKonU='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kPKL5lbx/aJrj645rwmQPDiX6VTxHiNu39WvDC8mjnk='; style-src 'sha256-w+OSG7jZOqzVWVt3gk4pT/RDifobMWWn9youcuKKonU='; img-src data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
@@ -73,7 +73,7 @@ footer{margin-top:22px;font-size:13px;color:var(--muted)}
 <main>
 <a href="index.html">← 프로젝트 문서</a>
 <h1>SQLPVI 구조도</h1>
-<p class="lead">파이썬 모듈 15개와 연결된 도구·DB의 의존 관계입니다. 상자를 선택하면 해당 모듈의 연결만 남습니다.</p>
+<p class="lead">파이썬 모듈 17개와 연결된 도구·DB의 의존 관계입니다. 상자를 선택하면 해당 모듈의 연결만 남습니다.</p>
 <div class="bar"><div class="pills" id="modes" role="group" aria-label="보기 선택"></div></div>
 <div class="layout">
 <div class="card map" id="map"><div class="legend"><span>import</span><span class="d">실행 중 연결</span><span class="o">선택한 모듈이 사용</span><span class="i">선택한 모듈을 사용</span></div></div>
@@ -83,11 +83,11 @@ footer{margin-top:22px;font-size:13px;color:var(--muted)}
 <section class="card"><h2>묶음별 코드 양</h2><p class="lead">선택하면 구조도에서 해당 묶음만 보입니다.</p><div id="groups"></div></section>
 <section class="card"><h2>검토할 점</h2><p class="lead">코드에서 확인한 구조상의 특징입니다. 선택하면 관련 모듈이 표시됩니다.</p><div class="review" id="review"></div></section>
 </div>
-<footer>기준: 커밋 6476048 (2026-12-23). 줄 수는 빈 줄과 주석을 포함합니다.</footer>
+<footer>기준: 커밋 503d0ab (2026-12-23). 줄 수는 빈 줄과 주석을 포함합니다.</footer>
 </main>
 <script>
 (() => {
-const REPO = "https://github.com/seo-gali/sql-plan-visualizer/blob/6476048/";
+const REPO = "https://github.com/seo-gali/sql-plan-visualizer/blob/503d0ab/";
 const COLOR = {entry:"#c65f8c",hub:"#141d2b",static:"#e8641b",db:"#2566d4",out:"#0e9a69",base:"#4d5f78",ext:"#7867c4",tool:"#c98517"};
 const GROUP = {entry:"진입",hub:"조율",static:"정적 분석",db:"DB 수집",out:"결과 생성",base:"공통 모델",ext:"외부",tool:"검증과 도구"};
 const ZONES = [["entry",20,18,560,98,"진입"],["tool",620,18,600,98,"검증과 도구"],["static",20,262,220,334,"정적 분석"],["db",270,262,600,334,"DB 수집"],["out",900,262,320,334,"결과 생성"],["ext",20,630,1200,88,"외부 라이브러리",912,680],["ext",275,734,775,88,"분석 대상 DB",912,784]];
@@ -97,12 +97,13 @@ skill:["entry",40,50,150,"sqlpvi Skill",0,".agents/skills/sqlpvi/SKILL.md","Code
 command:["entry",225,50,150,"sqlpvi 명령",0,"pyproject.toml","설치하면 생기는 명령. cli.py의 main 호출",[]],
 main:["entry",410,50,150,"__main__.py",3,"src/sqlpvi/__main__.py","python -m sqlpvi로 실행할 때의 입구",[]],
 verify:["tool",628,50,140,"verify.py",255,"scripts/verify.py","문서·리포트·패키지·DB·게시 결과의 점검",[["verify_environment",82],["generate_report",139],["check_published",160]]],
-browser:["tool",776,50,140,"verify-browser",228,"scripts/verify-browser.mjs","Chrome으로 화면·링크·오류 점검",[["inspectPage",14],["openBrowser",90]]],
+browser:["tool",776,50,140,"verify-browser",232,"scripts/verify-browser.mjs","Chrome으로 화면·링크·오류 점검",[["inspectPage",14],["openBrowser",94]]],
 csp:["tool",924,50,140,"update_csp",74,"tools/update_html_csp.py","문서 HTML의 인라인 코드 해시 갱신",[["update",36]]],
 tests:["tool",1072,50,140,"tests",2717,"tests","모든 분석 모듈의 회귀 테스트와 DB 통합 테스트 (모듈별 연결선은 생략)",[]],
-cli:["hub",480,162,280,"cli.py",150,"src/sqlpvi/cli.py","명령 인자 확인과 분석·수집·출력 순서의 조율",[["main",31],["_watch",71],["_analyze_once",95]]],
-analyze:["static",45,300,170,"analyze.py",604,"src/sqlpvi/analyze.py","참조 해석과 SQL Flow 구성, Report 생성",[["analyze",479],["_FlowBuilder",360],["_column_candidates",176],["_visible_sources",107]]],
-table_map:["static",80,400,135,"table_map",244,"src/sqlpvi/table_map.py","관계도에 쓰는 테이블·JOIN·조건 수집",[["build_table_map",94]]],
+cli:["hub",480,162,280,"cli.py",156,"src/sqlpvi/cli.py","명령 인자 확인과 분석·수집·출력 순서의 조율",[["main",32],["_watch",77],["_analyze_once",101]]],
+analyze:["static",45,300,170,"analyze.py",648,"src/sqlpvi/analyze.py","참조 해석과 SQL Flow 구성, Report 생성",[["analyze",523],["_FlowBuilder",360],["_column_candidates",176],["_visible_sources",107]]],
+server:["entry",850,162,140,"server.py",128,"src/sqlpvi/server.py","쿼리를 붙여 넣는 화면. 이 PC에서만 접속",[["serve",112],["_analyze",94]]],
+table_map:["static",80,400,135,"table_map",245,"src/sqlpvi/table_map.py","관계도에 쓰는 테이블·JOIN·조건 수집",[["build_table_map",94]]],
 parser:["static",45,500,170,"parser.py",100,"src/sqlpvi/parser.py","SQL 해석과 화면용 AST 변환",[["parse_sql",18],["fold_names",34],["ast_model",91]]],
 database:["db",485,300,170,"database.py",53,"src/sqlpvi/database.py","DB 종류에 맞는 수집기 선택과 접속 URL 확인",[["collect_database",23]]],
 postgres:["db",295,400,160,"postgres.py",171,"src/sqlpvi/db/postgres.py","PostgreSQL 권한 검사와 실행 계획 수집",[["collect_postgres",49],["postgres_plan",11]]],
@@ -111,11 +112,12 @@ sqlserver:["db",685,400,160,"sqlserver.py",201,"src/sqlpvi/db/sqlserver.py","SQL
 metadata:["db",295,508,160,"metadata.py",146,"src/sqlpvi/metadata.py","PostgreSQL Catalog 근거로 참조 판정 보강",[["enrich_postgres",17],["bind_catalog",131]]],
 safety:["db",490,508,160,"safety.py",142,"src/sqlpvi/db/safety.py","조회 SQL과 허용된 함수만 통과시키는 검사",[["safe_query",101],["is_loopback_host",73]]],
 recommend:["out",912,300,140,"recommend.py",93,"src/sqlpvi/recommend.py","실측 계획에서 디스크 정렬·해시 개선 후보 생성",[["recommend",18]]],
-diagram:["out",912,376,140,"diagram.py",415,"src/sqlpvi/diagram.py","테이블 관계도의 상자와 연결선 배치",[["build_diagrams",393]]],
-render:["out",1066,300,140,"render.py",61,"src/sqlpvi/render.py","Report를 HTML 파일 하나로 변환",[["render_html",24]]],
-template:["out",912,452,140,"report.html",135,"src/sqlpvi/templates/report.html","리포트 화면의 틀",[]],
-assets:["out",1066,452,140,"report.js·css",191,"src/sqlpvi/assets/report.js","연결 강조·흐름선·한영 전환과 화면 모양",[["highlight",3],["drawFlow",11],["setLanguage",165]]],
-models:["base",20,838,1200,"models.py",221,"src/sqlpvi/models.py","모든 단계가 주고받는 데이터 구조",[["Report",203],["Reference",25],["ExecutionPlan",152]]],
+diagram:["out",912,376,140,"diagram.py",523,"src/sqlpvi/diagram.py","관계도 한 장의 상자와 연결선 배치",[["build_diagram",490]]],
+flow_steps:["out",1066,376,120,"flow_steps",195,"src/sqlpvi/flow_steps.py","SQL Flow를 쉬운 말의 단계로 정리",[["build_steps",92]]],
+render:["out",1066,300,140,"render.py",113,"src/sqlpvi/render.py","Report를 HTML 파일 하나로 변환",[["render_html",76]]],
+template:["out",912,452,140,"report.html",169,"src/sqlpvi/templates/report.html","리포트 화면의 틀",[]],
+assets:["out",1066,452,140,"report.js·css",288,"src/sqlpvi/assets/report.js","관계도 선택·연결 강조·한영 전환과 화면 모양",[["highlight",3],["pick",13],["setLanguage",246]]],
+models:["base",20,838,1200,"models.py",225,"src/sqlpvi/models.py","모든 단계가 주고받는 데이터 구조",[["Report",207],["Reference",25],["ExecutionPlan",156]]],
 sqlglot:["ext",45,648,170,"SQLGlot",0,"","SQL 해석 라이브러리",[]],
 psycopg:["ext",295,648,160,"psycopg",0,"","PostgreSQL 드라이버. DB 분석 때만 불러옴",[]],
 pymysql:["ext",490,648,160,"PyMySQL",0,"","MariaDB 드라이버. DB 분석 때만 불러옴",[]],
@@ -136,6 +138,11 @@ const E = [
 ["cli","parser","i","입력 오류 형식 사용",[480,188,228,188,228,526,215,526]],
 ["cli","database","i","실행 계획 수집 요청",[570,214,570,300]],
 ["cli","recommend","i","개선 후보 생성",[670,214,670,250,1020,250,1020,300]],
+["cli","server","i","serve 명령 실행",[760,188,850,188]],
+["server","analyze","i","입력한 쿼리 분석",[880,214,880,256,160,256,160,300]],
+["server","render","i","입력 화면과 결과 생성",[970,214,970,226,1160,226,1160,300]],
+["server","database","i","DB 종류 목록 사용",[880,214,880,256,600,256,600,300]],
+["server","parser","i","입력 오류 형식 사용",[880,214,880,256,234,256,234,534,215,534]],
 ["cli","render","i","HTML 생성",[710,214,710,236,1136,236,1136,300]],
 ["analyze","parser","i","SQL 해석과 AST 변환",[62,352,62,500]],
 ["analyze","table_map","i","관계도 데이터 수집",[150,352,150,400]],
@@ -161,9 +168,11 @@ const E = [
 ["sqlserver","pymssql","r","DB 접속",[800,452,800,648]],
 ["render","diagram","i","관계도 배치",[1080,352,1080,364,982,364,982,376]],
 ["diagram","models","i","보고서 데이터 읽기",[912,402,888,402,888,838]],
+["render","flow_steps","i","쉬운 말의 단계 생성",[1126,352,1126,376]],
+["flow_steps","models","i","보고서 데이터 읽기",[1080,428,1080,444,1062,444,1062,838]],
 ["render","jinja","i","템플릿 렌더링",[1206,326,1213,326,1213,610,1170,610,1170,648]],
-["render","template","r","화면 틀 읽기",[1110,352,1110,440,982,440,982,452]],
-["render","assets","r","스크립트와 스타일 포함",[1150,352,1150,452]],
+["render","template","r","화면 틀 읽기",[1066,338,1059,338,1059,440,982,440,982,452]],
+["render","assets","r","스크립트와 스타일 포함",[1196,352,1196,452]],
 ["psycopg","pg","r","권한 확인·EXPLAIN·Catalog 조회",[375,700,375,752]],
 ["pymysql","maria","r","권한 확인·EXPLAIN",[570,700,570,752]],
 ["pymssql","mssql","r","권한 확인·SHOWPLAN",[765,700,765,752]],
@@ -175,14 +184,17 @@ const E = [
 ["sqlserver","models","i","실행 계획 생성",[845,440,878,440,878,838]],
 ["metadata","models","i","참조와 근거 데이터 사용",[295,534,266,534,266,838]],
 ["recommend","models","i","실행 계획 읽기와 후보 생성",[912,326,896,326,896,838]],
-["render","models","i","보고서 데이터 읽기",[1066,326,1059,326,1059,838]]];
+["render","models","i","보고서 데이터 읽기",[1066,326,1055,326,1055,838]]];
+// Lines shown only on selection, like those of models.py.
+const HIDDEN = new Set(["serverparser", "serverdatabase"]);
 const COMMON = [["cli","인자 확인","옵션 조합 확인. 출력이 입력 파일을 덮어쓰면 거부"],["cli","SQL 읽기","1MiB 이하의 UTF-8 파일"],["parser","SQL 해석","조회문 하나만 허용"],["analyze","참조와 흐름 분석","Report 생성"],["table_map","테이블 관계 수집","테이블·JOIN·조건을 관계도용으로 정리"]];
-const OUT = [["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["render","HTML 생성","틀·스크립트·스타일을 파일 하나로 포함"],["cli","파일 저장","저장 경로 출력"]];
+const OUT = [["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["flow_steps","처리 단계 정리","SQL Flow를 쉬운 말의 단계로 바꿈"],["render","HTML 생성","틀·스크립트·스타일을 파일 하나로 포함"],["cli","파일 저장","저장 경로 출력"]];
 const pg = run => [...COMMON,["database","수집기 선택","SQLPVI_POSTGRES_URL 확인"],["safety","SQL 안전 검사","쓰기·잠금·허용 밖 함수 거부"],["postgres","접속과 권한 검사","읽기 전용 접속. 쓰기 권한이 있는 계정 거부"],["pg",run?"조회 실행과 측정":"예상 계획 조회",run?"EXPLAIN ANALYZE. 조회가 실제로 실행됨":"EXPLAIN. 조회는 실행되지 않음"],["metadata","참조 판정 보강","테이블·열·색인 정보로 확인"],["recommend",run?"개선 후보 생성":"개선 후보 확인",run?"디스크 정렬·해시 임시 파일의 근거가 있을 때만 표시":"실측값이 없어 후보 없음"],...OUT];
 const other = (id,db,env,gate,plan) => [...COMMON,["database","수집기 선택",env+" 확인"],["safety","SQL 안전 검사","쓰기·잠금·허용 밖 함수 거부"],[id,"접속과 권한 검사",gate],[db,"예상 계획 조회",plan],...OUT];
 const FLOWS = {
 file:["파일 분석",[...COMMON,...OUT]],
-watch:["저장 감지",[["cli","파일 변경 확인","0.5초마다 내용 비교"],["parser","SQL 해석","오류가 나면 이전 HTML 유지"],["analyze","참조와 흐름 분석","Report 생성"],["table_map","테이블 관계 수집","테이블·JOIN·조건을 관계도용으로 정리"],["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["render","HTML 생성","같은 파일 갱신"],["cli","다음 저장 대기","브라우저는 F5로 새로 고침"]]],
+serve:["쿼리 입력 화면",[["cli","서버 시작","이 PC에서만 접속되는 주소로 열기"],["server","쿼리 받기","다른 사이트에서 보낸 요청은 거부"],["parser","SQL 해석","오류가 나면 위치를 화면에 안내"],["analyze","참조와 흐름 분석","Report 생성"],["table_map","테이블 관계 수집","테이블·JOIN·조건을 관계도용으로 정리"],["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["flow_steps","처리 단계 정리","SQL Flow를 쉬운 말의 단계로 바꿈"],["render","HTML 생성","입력칸 아래에 결과를 붙임"]]],
+watch:["저장 감지",[["cli","파일 변경 확인","0.5초마다 내용 비교"],["parser","SQL 해석","오류가 나면 이전 HTML 유지"],["analyze","참조와 흐름 분석","Report 생성"],["table_map","테이블 관계 수집","테이블·JOIN·조건을 관계도용으로 정리"],["diagram","관계도 배치","테이블 상자와 연결선의 위치 계산"],["flow_steps","처리 단계 정리","SQL Flow를 쉬운 말의 단계로 바꿈"],["render","HTML 생성","같은 파일 갱신"],["cli","다음 저장 대기","브라우저는 F5로 새로 고침"]]],
 pg:["PostgreSQL 예상",pg(false)],
 run:["PostgreSQL 실측",pg(true)],
 maria:["MariaDB",other("mariadb","maria","SQLPVI_MARIADB_URL","읽기 전용 트랜잭션. 조회 외 권한 거부","EXPLAIN FORMAT=JSON")],
@@ -190,7 +202,7 @@ mssql:["SQL Server",other("sqlserver","mssql","SQLPVI_SQLSERVER_URL","같은 PC�
 const REVIEW = [
 ["ok","모듈 순환 참조 없음","import가 한 방향으로만 이어집니다. models.py는 다른 모듈을 불러오지 않습니다.",["cli","analyze","parser","models"]],
 ["ok","DB 드라이버의 지연 로딩","드라이버는 DB 분석 때만 불러옵니다. 파일 분석은 드라이버 없이 동작합니다.",["postgres","mariadb","sqlserver","psycopg","pymysql","pymssql"]],
-["","analyze.py에 몰린 코드","604줄로 전체 파이썬 코드의 약 22%입니다. 이름 해석·흐름 구성·보고서 조립이 한 파일에 있습니다.",["analyze"]],
+["","analyze.py에 몰린 코드","648줄로 전체 파이썬 코드의 약 20%입니다. 이름 해석·흐름 구성·보고서 조립이 한 파일에 있습니다.",["analyze"]],
 ["","metadata.py의 위치","PostgreSQL 전용이지만 db 폴더 바깥에 있습니다. 모듈 순환은 아니지만 폴더 단위로는 서로 참조합니다.",["postgres","metadata","safety"]],
 ["","PostgreSQL 수집의 부수 효과","실행 계획을 돌려주면서 전달받은 Report도 직접 바꿉니다. 다른 두 DB와 방식이 다릅니다.",["database","postgres","metadata","models"]],
 ["","오류 형식의 위치","DatabaseError가 안전 검사 모듈에 있어 오류만 필요한 모듈도 safety.py에 의존합니다.",["safety","database","metadata"]],
@@ -209,7 +221,7 @@ for (const [id, c] of [["a", "#8b97a9"], ["uses", "#e8641b"], ["used", "#2566d4"
 const zones = ZONES.map(([g, x, y, w, h, t, tx, ty]) => { const z = svgEl("g", {class: "zone-g"}, svg); z.dataset.g = g; svgEl("rect", {class: "zone", x, y, width: w, height: h, rx: 14, fill: COLOR[g], "fill-opacity": .08, stroke: COLOR[g], "stroke-opacity": .28}, z); svgEl("text", {class: "zone-label", x: tx ?? x + 14, y: ty ?? y + 17, fill: "#46546a"}, z, t); return z; });
 const route = p => { let d = `M${p[0]} ${p[1]}`; for (let i = 2; i < p.length; i += 2) { const [x, y] = [p[i], p[i + 1]]; if (i + 2 < p.length) { const [a, b, c, e] = [p[i - 2], p[i - 1], p[i + 2], p[i + 3]]; const r = Math.min(8, Math.hypot(x - a, y - b) / 2, Math.hypot(c - x, e - y) / 2); d += `L${x - Math.sign(x - a) * r} ${y - Math.sign(y - b) * r}Q${x} ${y} ${x + Math.sign(c - x) * r} ${y + Math.sign(e - y) * r}`; } else d += `L${x} ${y}`; } return d; };
 const layer = svgEl("g", {}, svg), front = svgEl("g", {}, svg);
-const edges = E.map(([from, to, kind, why, pts]) => { const d = route(pts), under = svgEl("path", {d, class: "case" + (to === "models" ? " model" : "")}, layer), path = svgEl("path", {d, class: "edge" + (kind === "r" ? " run" : "") + (to === "models" ? " model" : ""), "marker-end": "url(#m-a)"}, layer); return {from, to, kind, why, path, under}; });
+const edges = E.map(([from, to, kind, why, pts]) => { const d = route(pts), under = svgEl("path", {d, class: "case" + ((to === "models" || HIDDEN.has(from + to)) ? " model" : "")}, layer), path = svgEl("path", {d, class: "edge" + (kind === "r" ? " run" : "") + ((to === "models" || HIDDEN.has(from + to)) ? " model" : ""), "marker-end": "url(#m-a)"}, layer); return {from, to, kind, why, path, under}; });
 const nodes = {};
 for (const [id, [g, x, y, w, label, lines, , role]] of Object.entries(N)) {
   const n = svgEl("g", {class: "node" + (g === "hub" ? " hub" : ""), tabindex: 0, role: "button", "aria-label": `${label}. ${role}`}, front); nodes[id] = n;
@@ -218,7 +230,7 @@ for (const [id, [g, x, y, w, label, lines, , role]] of Object.entries(N)) {
   if (g !== "hub") svgEl("rect", {x, y: y + 8, width: 5, height: h - 16, rx: 2.5, fill: COLOR[g]}, n);
   const wide = id === "models" || id === "cli";
   svgEl("text", {x: x + 16, y: id === "cli" ? y + 32 : id === "models" ? y + 29 : lines ? y + 23 : y + 32}, n, label);
-  if (id === "models") svgEl("text", {class: "sub", x: x + 118, y: y + 29}, n, "모듈 11개가 함께 쓰는 데이터 구조 (선택하면 연결선 표시)");
+  if (id === "models") svgEl("text", {class: "sub", x: x + 118, y: y + 29}, n, "모듈 12개가 함께 쓰는 데이터 구조 (선택하면 연결선 표시)");
   if (id === "cli") svgEl("text", {class: "sub", x: x + 78, y: y + 32}, n, "실행 순서 조율");
   if (lines) svgEl("text", {class: "sub", x: x + w - 12, y: id === "cli" ? y + 32 : id === "models" ? y + 29 : y + 43, "text-anchor": "end"}, n, lines.toLocaleString() + "줄");
   if (lines && !wide && id !== "tests") { const room = w - 82; svgEl("rect", {class: "track", x: x + 16, y: y + 36, width: room, height: 4, rx: 2}, n); svgEl("rect", {x: x + 16, y: y + 36, width: Math.max(3, room * Math.min(1, lines / 596)), height: 4, rx: 2, fill: COLOR[g]}, n); }

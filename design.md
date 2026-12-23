@@ -6,14 +6,13 @@
 
 ```mermaid
 flowchart TD
-    Header["파일명·Dialect·상태·언어"] --> Map["테이블 관계도"]
-    Map --> Source["SQL Source"]
-    Source --> Overview["Overview"]
-    Overview --> References["References"]
-    References --> AST["AST"]
-    References --> Flow["SQL Flow"]
+    Header["파일명·Dialect·상태·언어"] --> Overview["개요"]
+    Overview --> Map["테이블 관계도"]
+    Map --> Flow["SQL Flow"]
+    Flow --> Source["SQL 원문 (접힘)"]
+    Source --> References["참조 (접힘)"]
+    References --> AST["AST (접힘)"]
     AST --> Plan["DB 모드: Execution Plan"]
-    Flow --> Plan
     Plan --> Metadata["근거 확보 시: Database Metadata"]
     Metadata --> Recommendation["후보 확보 시: Recommendations"]
 ```
@@ -23,7 +22,8 @@ flowchart TD
 | 영역 | 표시 기준 |
 | --- | --- |
 | 테이블 관계도 | 쿼리에 FROM 항목 존재 |
-| 헤더·Overview·Source·References·AST·SQL Flow | 기본 표시 |
+| 헤더·Overview·SQL Flow | 기본 표시 |
+| Source·References·AST | 제목만 표시. 눌러서 펼침 |
 | Execution Plan | DB 실행 계획 확보 |
 | Database Metadata | Catalog 근거 확보 |
 | Recommendations | 확인된 개선 후보 확보 |
@@ -32,7 +32,8 @@ flowchart TD
 출처 구분: STATIC·DATABASE·RECOMMENDATION.
 참조 상태 구분: RESOLVED·AMBIGUOUS·UNRESOLVED.
 SQL Flow의 의미: SQL 구조. 실제 DBMS 실행 순서와의 구분.
-윈도 계산의 표시: `Window · 윈도 계산`. 일반 집계의 `Aggregate`와 별도 노드.
+SQL Flow의 표현: 단계 번호·쉬운 설명·해당 SQL 조각. 테이블 읽기와 연결은 한 단계로 묶음.
+윈도 계산의 표시: `행마다 순위·누적 계산 (Window)`. 일반 집계의 `Aggregate`와 별도 노드.
 집합 연산의 후속 절: 실제 존재하는 정렬·Offset·Limit의 연결 표시.
 
 개선 후보 내용: 관측 근거·이유·조건·한계·검증 방법·텍스트 전용 검증 SQL.
@@ -42,10 +43,13 @@ SQL Flow의 의미: SQL 구조. 실제 DBMS 실행 순서와의 구분.
 
 | 조작 | 동작 |
 | --- | --- |
+| 쿼리 입력 (`sqlpvi serve`) | Ctrl + Enter 또는 버튼으로 분석. 결과가 있으면 개요로 이동 |
 | Language 선택 | 한국어·English 전환과 문서 lang 갱신 |
 | SQL 토큰 Hover·키보드 Focus | 동일 Source Range의 참조·AST·Flow 강조 |
-| 테이블 선택 (Click·Enter) | 연결된 테이블과 SQL 원문 위치 강조. 다시 선택하거나 Esc로 해제 |
-| AST details / summary | 상세 트리 펼침·접힘 |
+| 테이블 선택 (Click·Enter) | 연결된 테이블 강조, 옆 칸에 JOIN 조건·필터·컬럼 표시. 다시 선택하거나 Esc로 해제 |
+| 관계도의 큰 상자 선택 | 해당 CTE·서브쿼리의 테이블과 쓰이는 곳 표시 |
+| 상단 탭 | 해당 영역으로 이동. 접힌 영역은 펼침 |
+| SQL Flow·원문·참조·AST 제목 | 영역 펼침·접힘 |
 | 개선 후보 근거 링크 | 해당 실행 계획 노드로 이동 |
 
 언어 선택 보존: 브라우저 Storage 사용 가능 시 유지.
@@ -54,9 +58,16 @@ SQL Flow의 의미: SQL 구조. 실제 DBMS 실행 순서와의 구분.
 Source Metadata 없는 노드: 임의 연결 생성 금지.
 SVG 연결선: 장식 요소. 텍스트 관계의 병행 제공.
 테이블 관계도의 대상: 쿼리에 적힌 테이블·컬럼·조건. 연결 대상을 확정할 수 없는 JOIN은 선 없이 상자에 표시, 소속 미확인 컬럼은 `?` 표시.
+관계도의 배치: 쿼리 전체를 그림 한 장에 표시. 메인 쿼리는 오른쪽, 재료가 되는 CTE·서브쿼리는 왼쪽.
 
 화면 검증: 표시 문자열·원문 보존·키보드 강조·근거 링크의 실제 동작 확인.
 검사 고정 제외: Script 개수·HTML 속성 순서·특정 Plan 노드 ID.
+
+## 색·모양
+
+- 바탕: 옅은 회녹색 위의 둥근 흰 카드. 강조색은 민트.
+- 메인 쿼리는 민트, CTE는 보라, 서브쿼리는 주황. 이름을 함께 표기.
+- 탭·상태·테이블 이름·단계 이름: 알약 모양.
 
 ## 접근성·반응형
 
@@ -77,7 +88,9 @@ SVG 연결선: 장식 요소. 텍스트 관계의 병행 제공.
 | CSS·JS | 문서 내부 포함 |
 | 실행 정책 | 검토된 JS·CSS Hash 기반 CSP. 임의 Script·Style 허용 금지 |
 | Referrer | `no-referrer` 적용 |
-| Font·CDN·네트워크 | 외부 필수 의존 없음 |
+| Font | Pretendard를 문서 내부에 포함. SQL 코드만 고정폭 |
+| 쿼리 입력 화면 | 127.0.0.1 전용. Host·Origin 확인, 정적 분석만 수행 |
+| CDN·네트워크 | 외부 필수 의존 없음 |
 | 접속 URL·Credential | Report 모델 포함 금지 |
 | 출력 경로 | 입력 SQL의 덮어쓰기 방지 |
 

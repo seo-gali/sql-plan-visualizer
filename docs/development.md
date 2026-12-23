@@ -74,3 +74,13 @@ HTML 수정 후 `python tools/update_html_csp.py`로 CSP Hash 갱신. 선택 기
 GitHub 웹 게시 방법: 저장소 업로드 후 Settings → Pages → Deploy from a branch → 게시할 브랜치와 `/docs` 선택.
 `docs/.nojekyll`: 별도 Jekyll 변환 없는 정적 파일 제공.
 설정 근거: [GitHub Pages 게시 경로 안내](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+## 글꼴 파일의 출처와 해시
+
+리포트에 포함하는 Pretendard 1.3.9(SIL Open Font License 1.1)의 기록: `docs/font-integrity.json`.
+2026-12-23 확인: GitHub `v1.3.9` 원본과 npm 배포본의 두 글꼴 파일 일치. npm 배포본의 공식 SHA-512 일치.
+저장 형식: 두 글꼴과 라이선스 전문을 담은 `src/sqlpvi/assets/pretendard.css`. 원본 글꼴의 해시도 함께 기록.
+
+```powershell
+.\.venv\Scripts\python.exe -I -S -B scripts/verify.py Report --manifest docs/font-integrity.json
+```

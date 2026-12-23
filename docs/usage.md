@@ -53,7 +53,8 @@ PowerShell의 열기 명령:
 Invoke-Item artifacts/sqlpvi-join.html
 ```
 
-읽는 순서: SQL Source → References → SQL Flow → AST 상세.
+읽는 순서: 개요 → 테이블 관계도 → SQL Flow. SQL 원문·참조·AST는 제목을 눌러 펼침.
+AST: SQL을 문법 조각으로 나눈 구조. 분석기가 쿼리를 의도대로 읽었는지 확인하는 용도.
 `PARSED`: Parser 처리 성공. 실제 DB의 실행 가능성·객체 존재 보증 제외.
 `AMBIGUOUS`·`UNRESOLVED`: 확정 근거가 부족한 참조.
 
@@ -100,6 +101,19 @@ flowchart LR
 감지 기준: 0.5초 간격의 파일 내용 비교. 변경 없는 파일의 반복 분석 없음.
 문법 오류·파일 부재: 터미널 오류 표시와 이전 HTML 유지. 수정 저장 후 재분석.
 지원 범위: 정적 HTML. `--database`·JSON 출력과의 결합 거부.
+
+## 쿼리 입력 화면
+
+```powershell
+uv --cache-dir .uv-cache run --no-sync sqlpvi serve
+```
+
+1. 열린 화면에 조회 쿼리 붙여 넣기.
+2. DB 종류 선택 후 `분석하기` 또는 Ctrl + Enter.
+3. 아래에 표시된 개요·테이블 관계도·SQL Flow 확인. 관계도의 테이블을 누르면 연결 조건 표시.
+
+주소: `http://127.0.0.1:8765/`. 다른 포트: `--port 9000`. 브라우저 자동 열기 해제: `--no-open`.
+접속 범위: 이 PC. 다른 사이트에서 보낸 요청 거부. 쿼리의 파일 저장·로그 기록·DB 실행 없음.
 
 ## JSON 출력
 

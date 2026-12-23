@@ -4,14 +4,14 @@ SQL 파일의 JOIN 관계와 DB 실행 계획을 HTML 한 장으로 보여 주�
 
 [프로젝트 소개](https://seo-gali.github.io/sql-plan-visualizer/) · [그림 사용 안내](https://seo-gali.github.io/sql-plan-visualizer/usage.html) · [문서 맵](docs/README.md)
 
-![SQLPVI 리포트의 테이블 관계도. recent, customers, sales, coupons, grades, categories 상자 6개와 이를 잇는 JOIN 3개, LEFT JOIN 2개](docs/images/report-map.png)
+![SQLPVI 리포트의 첫 화면. 위에 개요, 아래에 테이블 관계도와 보는 방법 패널. CTE recent·sales와 서브쿼리 WHERE NOT EXISTS 상자가 테이블 6개가 있는 메인 쿼리 상자로 이어짐](docs/images/report-map.png)
 
 예제 `fixtures/sql/shop-sales.sql`의 실제 분석 화면.
 
 ## 확인할 수 있는 내용
 
-- **테이블 관계도:** 쿼리에 나온 테이블·컬럼·JOIN 조건을 그림으로 연결. 테이블 선택 시 관련 연결과 SQL 위치 강조.
-- **SQL 구조:** 처리 단계의 순서와 구문 트리.
+- **테이블 관계도:** 쿼리 전체의 테이블 연결을 그림 한 장으로 표시. 테이블 선택 시 연결된 테이블과 JOIN 조건·필터·컬럼 표시.
+- **SQL Flow:** 결과가 만들어지는 과정을 번호와 쉬운 말로 설명.
 - **참조:** Column이 가리키는 Table. 근거가 부족한 참조는 `AMBIGUOUS`·`UNRESOLVED`로 표시.
 - **실행 계획:** DB가 선택한 JOIN 연산·접근 방식·인덱스. `--database` 지정 시에만 조회.
 - **개선 후보:** PostgreSQL 실측에서 근거가 확인된 디스크 정렬·해시 임시 파일.
@@ -27,6 +27,14 @@ uv --cache-dir .uv-cache sync --locked --no-dev
 uv --cache-dir .uv-cache run --no-sync sqlpvi analyze fixtures/sql/shop-sales.sql --output artifacts/shop-sales.html
 Invoke-Item artifacts/shop-sales.html
 ```
+
+브라우저에서 쿼리를 직접 붙여 넣는 화면:
+
+```powershell
+uv --cache-dir .uv-cache run --no-sync sqlpvi serve
+```
+
+주소: `http://127.0.0.1:8765/`. 이 PC에서만 접속 가능. DB 접속과 쿼리 실행 없음. 종료: Ctrl+C.
 
 Codex 사용 시: 대화창에 `$sqlpvi`와 입력·출력 경로 입력. 순서: [사용 방법](docs/usage.md).
 
